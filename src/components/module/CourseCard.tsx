@@ -220,6 +220,7 @@ function ExpandedCourseHub({
         onConfirm={() => {
           // Temporary local development persistence — replace with Supabase.
           resetAllAnswersForCourse(course.id);
+          resetSavedQuestionId(course.id);
           onQcmReset?.();
         }}
       />
