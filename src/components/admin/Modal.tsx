@@ -1,7 +1,18 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { type ReactNode } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
+/**
+ * Shared admin dialog: fixed header, scrollable body, fixed footer.
+ * Rendered through the Radix portal so it always sits above the admin chrome
+ * and never grows past the viewport.
+ */
 export function Modal({
   open,
   onClose,
@@ -17,56 +28,29 @@ export function Modal({
   footer?: ReactNode;
   size?: "sm" | "md" | "lg";
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  // Keep the latest onClose without re-running the focus effect on every render:
-  // an inline arrow prop would otherwise re-run cleanup (restoring focus) after each keystroke.
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    if (!open) return;
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
-    };
-    document.addEventListener("keydown", onEsc);
-    const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    return () => {
-      document.removeEventListener("keydown", onEsc);
-      prev?.focus?.();
-    };
-  }, [open]);
-
-  if (!open) return null;
-  const sizeCls = size === "lg" ? "max-w-3xl" : size === "sm" ? "max-w-sm" : "max-w-lg";
+  const sizeCls = size === "lg" ? "sm:max-w-3xl" : size === "sm" ? "sm:max-w-sm" : "sm:max-w-lg";
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <button aria-label="Fermer" className="absolute inset-0 bg-background/70 backdrop-blur-sm" onClick={onClose} />
-      <div
-        ref={ref}
-        tabIndex={-1}
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent
         className={cn(
-          "relative w-full rounded-2xl border border-glass-border bg-background p-5 shadow-2xl outline-none",
+          "flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-none flex-col gap-0 overflow-hidden rounded-2xl border-glass-border bg-background p-0 shadow-2xl",
           sizeCls,
         )}
       >
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-primary/10 hover:text-primary"
-            aria-label="Fermer"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-        <div className="max-h-[70vh] overflow-y-auto pr-1">{children}</div>
-        {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
-      </div>
-    </div>
+        <DialogHeader className="shrink-0 border-b border-glass-border px-5 py-4 text-left">
+          <DialogTitle className="pr-10 text-lg leading-tight sm:text-xl">{title}</DialogTitle>
+        </DialogHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        {footer && (
+          <DialogFooter className="shrink-0 flex-col gap-2 border-t border-glass-border px-5 py-4 sm:flex-row sm:justify-end sm:space-x-0 [&>button]:w-full [&>button]:justify-center sm:[&>button]:w-auto">
+            {footer}
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
+
 
 export function BtnPrimary({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (

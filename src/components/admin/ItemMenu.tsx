@@ -16,6 +16,16 @@ import {
 
 export type ChildCount = { label: string; count: number };
 
+/** Anchor the portalled menu to its button, flipping/clamping to stay on screen. */
+function computePos(btn: HTMLElement | null, menu: HTMLElement | null) {
+  const rect = btn?.getBoundingClientRect();
+  if (!rect) return null;
+  const h = menu?.offsetHeight ?? 96;
+  const below = rect.bottom + 4;
+  const top = below + h > window.innerHeight - 8 ? Math.max(8, rect.top - h - 4) : below;
+  return { top, left: Math.max(8, Math.min(rect.right - 208, window.innerWidth - 216)) };
+}
+
 /**
  * Three-dot actions menu shared by every admin content item.
  * Temporary local development persistence — replace with Supabase.
@@ -46,6 +56,11 @@ export function ItemMenu({
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Return focus to the actions button once the confirmation dialog closes.
+  const closeConfirm = () => {
+    setConfirming(false);
+    requestAnimationFrame(() => btnRef.current?.focus());
+  };
   const wrapRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -56,14 +71,18 @@ export function ItemMenu({
       const t = e.target as Node;
       if (!wrapRef.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
     };
-    const close = () => setOpen(false);
+    // Keep the portalled menu anchored instead of closing it on scroll/resize.
+    const reposition = () => {
+      const next = computePos(btnRef.current, menuRef.current);
+      if (next) setPos(next);
+    };
     document.addEventListener("mousedown", onDoc);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
     return () => {
       document.removeEventListener("mousedown", onDoc);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
     };
   }, [open]);
 
@@ -72,8 +91,8 @@ export function ItemMenu({
   const label = TYPE_LABELS[target.type];
 
   const toggle = () => {
-    const rect = btnRef.current?.getBoundingClientRect();
-    if (rect) setPos({ top: rect.bottom + 4, left: Math.max(8, rect.right - 208) });
+    const next = computePos(btnRef.current, null);
+    if (next) setPos(next);
     setOpen((v) => !v);
   };
 
@@ -156,13 +175,13 @@ export function ItemMenu({
 
       <DeleteConfirmModal
         open={confirming}
-        onClose={() => setConfirming(false)}
+        onClose={closeConfirm}
         target={target}
         childCounts={childCounts}
         warnings={warnings}
         onConfirm={() => {
           deleteItem(target, removeLocal);
-          setConfirming(false);
+          closeConfirm();
           onDeleted?.();
           toast.success("Contenu supprimé définitivement", {
             description: `${label} « ${target.title} » a été supprimé.`,
@@ -230,7 +249,7 @@ export function DeleteConfirmModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Supprimer définitivement ?"
+      title="Supprimer définitivement ?"
       footer={
         <>
           <BtnGhost onClick={onClose}>Annuler</BtnGhost>
