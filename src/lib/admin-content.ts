@@ -121,6 +121,12 @@ function id(prefix: string) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/** Stable UUID for exam-only questions. */
+function newUuid() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return id("exq");
+}
+
 export const adminContent = {
   semesters: {
     list: () => read<AdminSemester>(KEYS.sem),
