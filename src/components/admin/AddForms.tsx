@@ -511,7 +511,7 @@ export function AddQcmSessionButton({ courseId, hierarchy }: { courseId: string;
 }
 
 // --------- QCM Question ---------
-export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
+export function AddQcmQuestionButton({ courseId, hierarchy }: { courseId: string; hierarchy?: QcmHierarchy }) {
   const [open, setOpen] = useState(false);
   const [sessionModal, setSessionModal] = useState(false);
   const sessions = useContentSubscribe<AdminQcmSession[]>(() => adminContent.qcmSessions.list(courseId));
@@ -527,12 +527,18 @@ export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
 
   const save = (thenAnother: boolean) => {
     if (!effectiveSessionId || !text) return;
+    const session = sessions.find((s) => s.id === effectiveSessionId);
     adminContent.qcmQuestions.add({
+      semesterId: hierarchy?.semesterId ?? session?.semesterId,
+      moduleId: hierarchy?.moduleId ?? session?.moduleId,
+      submoduleId: hierarchy?.submoduleId ?? session?.submoduleId,
+      courseId,
       sessionId: effectiveSessionId,
       originalNumber,
       text,
       type,
       propositions,
+      correctAnswers: propositions.filter((p) => p.correct).map((p) => p.key),
       proofSource,
       order: adminContent.qcmQuestions.list(effectiveSessionId).length + 1,
       status: "draft",
