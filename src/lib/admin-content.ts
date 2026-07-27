@@ -100,7 +100,11 @@ export const adminContent = {
   },
   qcmSessions: {
     list: (courseId?: string) => read<AdminQcmSession>(KEYS.qcmS).filter((m) => !courseId || m.courseId === courseId),
-    add: (v: Omit<AdminQcmSession, "id">) => write(KEYS.qcmS, [...read<AdminQcmSession>(KEYS.qcmS), { ...v, id: id("qs") }]),
+    add: (v: Omit<AdminQcmSession, "id">) => {
+      const item = { ...v, id: id("qs") };
+      write(KEYS.qcmS, [...read<AdminQcmSession>(KEYS.qcmS), item]);
+      return item.id;
+    },
     remove: (i: string) => write(KEYS.qcmS, read<AdminQcmSession>(KEYS.qcmS).filter((s) => s.id !== i)),
   },
   qcmQuestions: {
