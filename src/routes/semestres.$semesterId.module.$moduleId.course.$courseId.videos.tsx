@@ -5,9 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CourseSidebar } from "@/components/course/CourseSidebar";
 import { VideoPlayer } from "@/components/course/VideoPlayer";
 import { VideoPlaylist } from "@/components/course/VideoPlaylist";
-import { getCourseById } from "@/lib/courses";
-import { getModulesForSemester } from "@/lib/modules";
-import { SEMESTERS } from "@/lib/semesters";
 import {
   formatDurationHuman,
   getChaptersForCourse,
@@ -35,11 +32,12 @@ function VideosRoute() {
   const { semesterId, moduleId, courseId } = Route.useParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const course = getCourseById(courseId);
+  // ONE shared hierarchy: the course must be published in this module.
+  const course = findStudentCourseInModule(semesterId, moduleId, courseId);
   const courseTitle = course?.title ?? courseId;
-  const semester = SEMESTERS.find((s) => s.id === semesterId);
+  const semester = useStudentSemester(semesterId);
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
-  const module = getModulesForSemester(semesterId).find((m) => m.id === moduleId);
+  const module = useStudentModule(semesterId, moduleId);
   const moduleTitle = module?.title ?? moduleId;
 
   const videos = useMemo(() => getVideosForCourse(courseId), [courseId]);
