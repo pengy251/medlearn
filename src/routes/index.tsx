@@ -1,24 +1,40 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { Hero } from "@/components/landing/Hero";
+import { Categories } from "@/components/landing/Categories";
+import { PlatformPreview } from "@/components/landing/PlatformPreview";
+import { Benefits } from "@/components/landing/Benefits";
+import { PaymentSteps } from "@/components/landing/PaymentSteps";
+import { FinalCta } from "@/components/landing/FinalCta";
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "MedLearn — Réussir ses études de médecine" },
+      {
+        name: "description",
+        content:
+          "MedLearn réunit semestres, e-books, formations, clinique et préparation au résidanat dans une plateforme claire et moderne.",
+      },
+      { property: "og:title", content: "MedLearn — Réussir ses études de médecine" },
+      {
+        property: "og:description",
+        content: "Tout ce dont vous avez besoin pour réussir vos études de médecine.",
+      },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <main>
+      <Hero />
+      <Categories />
+      <PlatformPreview />
+      <Benefits />
+      <PaymentSteps />
+      <FinalCta />
+    </main>
   );
 }
