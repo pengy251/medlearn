@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Check, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuthUser } from "@/lib/auth-state";
 import { FACULTIES, YEARS, useProfile } from "@/lib/profile";
 
