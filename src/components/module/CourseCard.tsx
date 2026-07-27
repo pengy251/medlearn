@@ -133,12 +133,13 @@ function ExpandedCourseHub({
       <div className="min-w-0 overflow-hidden">
         <div
           className={cn(
-            "w-full min-w-0 border-t border-glass-border/70 p-5",
+            "@container w-full min-w-0 border-t border-glass-border/70 p-5",
             "transition-opacity duration-500",
             expanded ? "opacity-100" : "opacity-0",
           )}
         >
-          <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-3 @[26rem]:grid-cols-2">
+
 
             <LearningMethodButton
               to="/semestres/$semesterId/module/$moduleId/course/$courseId/resume"
