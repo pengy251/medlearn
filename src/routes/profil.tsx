@@ -103,12 +103,24 @@ function ProfilePage() {
 
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">Faculté</span>
-            <select className={inputCls} value={faculty} onChange={(e) => setFaculty(e.target.value)}>
-              {[...new Set([faculty, ...FACULTIES])].map((f) => (
-                <option key={f} value={f}>{f}</option>
-              ))}
-            </select>
+            <Select value={faculty} onValueChange={setFaculty}>
+              <SelectTrigger aria-label="Faculté" className={`${inputCls} h-auto justify-between text-left`}>
+                <SelectValue placeholder="Choisir une faculté" />
+              </SelectTrigger>
+              <SelectContent className="max-h-72 w-[var(--radix-select-trigger-width)] border-glass-border bg-popover text-popover-foreground">
+                {[...new Set([faculty, ...FACULTIES])].map((f) => (
+                  <SelectItem
+                    key={f}
+                    value={f}
+                    className="cursor-pointer text-popover-foreground focus:bg-primary/15 focus:text-primary data-[state=checked]:bg-primary/20 data-[state=checked]:text-primary"
+                  >
+                    {f}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
+
 
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
