@@ -97,6 +97,7 @@ const KEYS = {
   qcmS: "medlearn:admin:c:qcm-sessions",
   qcmQ: "medlearn:admin:c:qcm-questions",
   exam: "medlearn:admin:c:exams",
+  examQ: "medlearn:admin:c:exam-questions",
   ebook: "medlearn:admin:c:ebooks",
   form: "medlearn:admin:c:formations",
 };
