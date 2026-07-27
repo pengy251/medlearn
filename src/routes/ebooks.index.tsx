@@ -13,6 +13,7 @@ import {
   type Ebook,
   type EbookCategory,
 } from "@/lib/ebooks";
+import { filterVisible } from "@/lib/admin-lifecycle";
 
 export const Route = createFileRoute("/ebooks/")({
   head: () => ({
@@ -50,7 +51,7 @@ function EbooksPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = EBOOKS.filter((b) => {
+    let list = filterVisible("ebook", EBOOKS).filter((b) => {
       if (category !== "all" && b.category !== category) return false;
       if (!q) return true;
       return (

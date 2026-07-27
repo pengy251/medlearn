@@ -12,6 +12,7 @@ import {
 } from "@/lib/formations";
 import { INSTAGRAM_DM_URL } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { filterVisible } from "@/lib/admin-lifecycle";
 
 export const Route = createFileRoute("/formations/")({
   head: () => ({
@@ -35,8 +36,9 @@ function FormationsLibraryPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return FORMATIONS;
-    return FORMATIONS.filter(
+    const visible = filterVisible("formation", FORMATIONS);
+    if (!q) return visible;
+    return visible.filter(
       (f) => f.title.toLowerCase().includes(q) || f.description.toLowerCase().includes(q),
     );
   }, [query]);

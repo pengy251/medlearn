@@ -3,9 +3,9 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PageHeader, MockNotice } from "@/components/admin/AdminUI";
 import { ContentCard } from "@/components/admin/ContentCard";
 import { AddSemesterButton } from "@/components/admin/AddForms";
-import { ItemActions } from "@/components/admin/ItemActions";
+import { ItemMenu } from "@/components/admin/ItemMenu";
 import { adminContent } from "@/lib/admin-content";
-import { useSemesters } from "@/lib/admin-tree";
+import { listModules, useSemesters } from "@/lib/admin-tree";
 
 export const Route = createFileRoute("/admin/semestres/")({
   component: SemestersList,
@@ -38,9 +38,14 @@ function SemestersList() {
             status={s.source === "local" ? s.status : undefined}
             source={s.source}
             actions={
-              s.source === "local" ? (
-                <ItemActions onDelete={() => adminContent.semesters.remove(s.id)} />
-              ) : undefined
+              <div className="mt-3 flex justify-end">
+                <ItemMenu
+                  target={{ type: "semester", id: s.id, title: s.title, source: s.source, path: "Semestres" }}
+                  removeLocal={() => adminContent.semesters.remove(s.id)}
+                >
+                  {[{ label: "module(s)", count: listModules(s.id).length }]}
+                </ItemMenu>
+              </div>
             }
           />
         ))}

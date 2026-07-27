@@ -3,11 +3,11 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PageHeader, MockNotice } from "@/components/admin/AdminUI";
 import { ContentCard, NotFoundPanel } from "@/components/admin/ContentCard";
 import { AddSubmoduleButton, AddExamButton } from "@/components/admin/AddForms";
-import { ItemActions } from "@/components/admin/ItemActions";
+import { ItemMenu } from "@/components/admin/ItemMenu";
 import { adminContent } from "@/lib/admin-content";
 import { ExamCard } from "@/components/admin/ExamCard";
-import { useExams, deleteExam } from "@/lib/admin-exams";
-import { useModule, useSemester, useSubmodules } from "@/lib/admin-tree";
+import { useExams, deleteExam, deleteExamOnlyQuestionsOf } from "@/lib/admin-exams";
+import { listCourses, useModule, useSemester, useSubmodules } from "@/lib/admin-tree";
 
 export const Route = createFileRoute("/admin/semestres/$semesterId/modules/$moduleId/")({
   component: ModuleView,
@@ -76,9 +76,14 @@ function ModuleView() {
             status={s.source === "local" ? s.status : undefined}
             source={s.source}
             actions={
-              s.source === "local" ? (
-                <ItemActions onDelete={() => adminContent.submodules.remove(s.id)} />
-              ) : undefined
+              <div className="mt-3 flex justify-end">
+                <ItemMenu
+                  target={{ type: "submodule", id: s.id, title: s.title, source: s.source, path: `${sem.title} / ${mod.title}` }}
+                  removeLocal={() => adminContent.submodules.remove(s.id)}
+                >
+                  {[{ label: "cours", count: listCourses(sem.id, mod.id, s.id).length }]}
+                </ItemMenu>
+              </div>
             }
           />
         ))}
@@ -95,7 +100,13 @@ function ModuleView() {
             exam={e}
             semesterSlug={sem.slug}
             moduleSlug={mod.slug}
-            onDelete={e.source === "local" ? () => deleteExam(e.id) : undefined}
+            semesterId={sem.id}
+            moduleId={mod.id}
+            path={`${sem.title} / ${mod.title}`}
+            onDelete={() => {
+              deleteExam(e.id);
+              deleteExamOnlyQuestionsOf(e.id);
+            }}
           />
         ))}
         {exams.length === 0 && (

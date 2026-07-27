@@ -44,6 +44,7 @@ import { Route as AdminMediasRouteImport } from './routes/admin.medias'
 import { Route as AdminFormationsRouteImport } from './routes/admin.formations'
 import { Route as AdminEbooksRouteImport } from './routes/admin.ebooks'
 import { Route as AdminContenuRouteImport } from './routes/admin.contenu'
+import { Route as AdminArchivesRouteImport } from './routes/admin.archives'
 import { Route as AdminActivationsRouteImport } from './routes/admin.activations'
 import { Route as SemestresSemesterIdIndexRouteImport } from './routes/semestres.$semesterId.index'
 import { Route as AdminUtilisateursIndexRouteImport } from './routes/admin.utilisateurs.index'
@@ -247,6 +248,11 @@ const AdminContenuRoute = AdminContenuRouteImport.update({
   path: '/contenu',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminArchivesRoute = AdminArchivesRouteImport.update({
+  id: '/archives',
+  path: '/archives',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminActivationsRoute = AdminActivationsRouteImport.update({
   id: '/activations',
   path: '/activations',
@@ -436,6 +442,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/admin/activations': typeof AdminActivationsRoute
+  '/admin/archives': typeof AdminArchivesRoute
   '/admin/contenu': typeof AdminContenuRouteWithChildren
   '/admin/ebooks': typeof AdminEbooksRoute
   '/admin/formations': typeof AdminFormationsRouteWithChildren
@@ -495,6 +502,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/admin/activations': typeof AdminActivationsRoute
+  '/admin/archives': typeof AdminArchivesRoute
   '/admin/ebooks': typeof AdminEbooksRoute
   '/admin/medias': typeof AdminMediasRoute
   '/admin/parametres': typeof AdminParametresRoute
@@ -549,6 +557,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/admin/activations': typeof AdminActivationsRoute
+  '/admin/archives': typeof AdminArchivesRoute
   '/admin/contenu': typeof AdminContenuRouteWithChildren
   '/admin/ebooks': typeof AdminEbooksRoute
   '/admin/formations': typeof AdminFormationsRouteWithChildren
@@ -615,6 +624,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/support'
     | '/admin/activations'
+    | '/admin/archives'
     | '/admin/contenu'
     | '/admin/ebooks'
     | '/admin/formations'
@@ -674,6 +684,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/support'
     | '/admin/activations'
+    | '/admin/archives'
     | '/admin/ebooks'
     | '/admin/medias'
     | '/admin/parametres'
@@ -727,6 +738,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/support'
     | '/admin/activations'
+    | '/admin/archives'
     | '/admin/contenu'
     | '/admin/ebooks'
     | '/admin/formations'
@@ -1040,6 +1052,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminContenuRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/archives': {
+      id: '/admin/archives'
+      path: '/archives'
+      fullPath: '/admin/archives'
+      preLoaderRoute: typeof AdminArchivesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/activations': {
       id: '/admin/activations'
       path: '/activations'
@@ -1343,6 +1362,7 @@ const AdminUtilisateursRouteWithChildren =
 
 interface AdminRouteChildren {
   AdminActivationsRoute: typeof AdminActivationsRoute
+  AdminArchivesRoute: typeof AdminArchivesRoute
   AdminContenuRoute: typeof AdminContenuRouteWithChildren
   AdminEbooksRoute: typeof AdminEbooksRoute
   AdminFormationsRoute: typeof AdminFormationsRouteWithChildren
@@ -1356,6 +1376,7 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminActivationsRoute: AdminActivationsRoute,
+  AdminArchivesRoute: AdminArchivesRoute,
   AdminContenuRoute: AdminContenuRouteWithChildren,
   AdminEbooksRoute: AdminEbooksRoute,
   AdminFormationsRoute: AdminFormationsRouteWithChildren,

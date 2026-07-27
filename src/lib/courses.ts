@@ -1,3 +1,5 @@
+import { filterVisible } from "./admin-lifecycle";
+
 export type CourseStatus = "not_started" | "in_progress" | "completed";
 
 export type Submodule = {
@@ -54,11 +56,11 @@ export const COURSES_BY_SUBMODULE: Record<string, Course[]> = {
 };
 
 export function getSubmodulesForModule(moduleId: string): Submodule[] {
-  return (SUBMODULES_BY_MODULE[moduleId] ?? []).slice().sort((a, b) => a.order - b.order);
+  return filterVisible("submodule", (SUBMODULES_BY_MODULE[moduleId] ?? []).slice()).sort((a, b) => a.order - b.order);
 }
 
 export function getCoursesForSubmodule(submoduleId: string): Course[] {
-  return (COURSES_BY_SUBMODULE[submoduleId] ?? []).slice().sort((a, b) => a.order - b.order);
+  return filterVisible("course", (COURSES_BY_SUBMODULE[submoduleId] ?? []).slice()).sort((a, b) => a.order - b.order);
 }
 
 export function getCourseById(courseId: string): Course | null {

@@ -1,3 +1,4 @@
+import { filterVisible } from "./admin-lifecycle";
 import type { QcmQuestion } from "./qcm";
 
 export type Exam = {
@@ -142,7 +143,7 @@ const EXAMS_BY_MODULE: Record<string, Exam[]> = {
 };
 
 export function getExamsForModule(moduleId: string): Exam[] {
-  return EXAMS_BY_MODULE[moduleId] ?? [];
+  return filterVisible("exam", EXAMS_BY_MODULE[moduleId] ?? []);
 }
 
 export function getExam(moduleId: string, examId: string): Exam | null {

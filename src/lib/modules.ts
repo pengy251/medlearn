@@ -1,3 +1,5 @@
+import { filterVisible } from "./admin-lifecycle";
+
 export type ModuleStatus = "not_started" | "in_progress" | "completed";
 
 export type Module = {
@@ -29,7 +31,8 @@ export const MODULES_BY_SEMESTER: Record<string, Module[]> = {
 };
 
 export function getModulesForSemester(semesterId: string): Module[] {
-  return (MODULES_BY_SEMESTER[semesterId] ?? []).slice().sort((a, b) => a.order - b.order);
+  // Archived / deleted content is hidden from students too.
+  return filterVisible("module", (MODULES_BY_SEMESTER[semesterId] ?? []).slice()).sort((a, b) => a.order - b.order);
 }
 
 export function getSemesterProgress(modules: Module[]): number {

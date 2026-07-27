@@ -1,19 +1,23 @@
 import { Link } from "@tanstack/react-router";
 
 import { Card, Badge } from "./AdminUI";
-import { ItemActions } from "./ItemActions";
-import type { TreeExam } from "@/lib/admin-exams";
+import { ItemMenu } from "./ItemMenu";
+import { duplicateExam, type TreeExam } from "@/lib/admin-exams";
 
 /** Clickable card for a full exam (mock or locally created). */
 export function ExamCard({
   exam,
   semesterSlug,
   moduleSlug,
+  path,
   onDelete,
 }: {
   exam: TreeExam;
   semesterSlug: string;
   moduleSlug: string;
+  semesterId?: string;
+  moduleId?: string;
+  path?: string;
   onDelete?: () => void;
 }) {
   const count = exam.selectedQuestionIds.length || exam.questionCount;
@@ -40,7 +44,19 @@ export function ExamCard({
           </p>
         )}
       </Link>
-      {onDelete && <ItemActions onDelete={onDelete} />}
+      <div className="mt-3 flex justify-end">
+        <ItemMenu
+          target={{ type: "exam", id: exam.id, title: exam.title, source: exam.source, path }}
+          onDuplicate={exam.source === "local" ? () => duplicateExam(exam) : undefined}
+          removeLocal={onDelete}
+          warnings={[
+            "Les questions créées uniquement pour cet examen seront supprimées avec lui.",
+            "Les questions issues des cours restent disponibles dans leur session QCM.",
+          ]}
+        >
+          {[{ label: "question(s) sélectionnée(s)", count }]}
+        </ItemMenu>
+      </div>
     </Card>
   );
 }
