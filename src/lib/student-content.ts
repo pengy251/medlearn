@@ -70,13 +70,14 @@ export function resolveSemesterProgress(semesterId: string): number {
 /* ------------------------------- adapters --------------------------------- */
 
 export function toStudentSemester(item: TreeSemester): Semester {
-  const mock = MODULES_BY_SEMESTER[item.id];
+  // Counter comes from the shared hierarchy, never from static demo data.
+  const modulesCount = treeListModules(item.id).filter(isPublished).length;
   return {
     id: item.id,
     name: item.title,
     order: item.order,
     image: null,
-    modulesCount: mock?.length ?? null,
+    modulesCount,
     coursesCount: null,
     accessState: resolveStudentAccess(item.id),
     progress: resolveSemesterProgress(item.id),

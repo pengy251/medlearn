@@ -146,6 +146,17 @@ export function getSavedQuestionId(courseId: string): string | null {
   }
 }
 
+/** Clears the saved cursor so the next opening starts at question 1. */
+export function resetSavedQuestionId(courseId: string) {
+  if (typeof window === "undefined") return;
+  let map: CursorMap = {};
+  try {
+    map = JSON.parse(window.localStorage.getItem(CURSOR_KEY) ?? "{}");
+  } catch {}
+  delete map[courseId];
+  window.localStorage.setItem(CURSOR_KEY, JSON.stringify(map));
+}
+
 export function saveQuestionId(courseId: string, questionId: string) {
   if (typeof window === "undefined") return;
   let map: CursorMap = {};

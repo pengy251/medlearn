@@ -5,7 +5,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Course } from "@/lib/courses";
 import { QcmResetModal } from "./QcmResetModal";
-import { resetAllAnswersForCourse } from "@/lib/qcm";
+import { resetAllAnswersForCourse, resetSavedQuestionId } from "@/lib/qcm";
 
 type Props = {
   course: Course;
@@ -220,6 +220,7 @@ function ExpandedCourseHub({
         onConfirm={() => {
           // Temporary local development persistence — replace with Supabase.
           resetAllAnswersForCourse(course.id);
+          resetSavedQuestionId(course.id);
           onQcmReset?.();
         }}
       />
