@@ -1,10 +1,11 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 
-import { PageHeader, Card, MockNotice, Badge } from "@/components/admin/AdminUI";
+import { PageHeader, MockNotice } from "@/components/admin/AdminUI";
+import { ContentCard, NotFoundPanel } from "@/components/admin/ContentCard";
 import { AddCourseButton } from "@/components/admin/AddForms";
-import { getCoursesForSubmodule, getSubmodulesForModule } from "@/lib/courses";
-import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
+import { adminContent } from "@/lib/admin-content";
+import { useCourses, useModule, useSemester, useSubmodule } from "@/lib/admin-tree";
 
 export const Route = createFileRoute(
   "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/",
@@ -12,49 +13,62 @@ export const Route = createFileRoute(
 
 function SubmoduleView() {
   const { semesterId, moduleId, submoduleId } = Route.useParams();
-  const sub = getSubmodulesForModule(moduleId).find((s) => s.id === submoduleId);
-  const seeded = getCoursesForSubmodule(submoduleId);
-  const custom = useContentSubscribe(() => adminContent.courses.list(submoduleId));
+  const sem = useSemester(semesterId);
+  const mod = useModule(semesterId, moduleId);
+  const sub = useSubmodule(semesterId, moduleId, submoduleId);
+  const courses = useCourses(semesterId, moduleId, submoduleId);
+
+  if (!sem || !mod || !sub) {
+    return (
+      <NotFoundPanel
+        message="Ce sous-module n'existe pas ou n'appartient pas à ce module."
+        backTo={sem && mod ? "/admin/semestres/$semesterId/modules/$moduleId" : "/admin/semestres"}
+        backParams={sem && mod ? { semesterId: sem.slug, moduleId: mod.slug } : undefined}
+        backLabel={sem && mod ? "Retour au module" : "Retour aux semestres"}
+      />
+    );
+  }
 
   return (
     <div className="min-w-0">
       <div className="mb-3 text-xs text-muted-foreground">
-        <Link to="/admin/semestres/$semesterId" params={{ semesterId }} className="hover:text-primary">{semesterId.toUpperCase()}</Link>
+        <Link to="/admin/semestres/$semesterId" params={{ semesterId: sem.slug }} className="hover:text-primary">{sem.title}</Link>
         <span className="mx-1">/</span>
-        <Link to="/admin/semestres/$semesterId/modules/$moduleId" params={{ semesterId, moduleId }} className="hover:text-primary">{moduleId}</Link>
+        <Link
+          to="/admin/semestres/$semesterId/modules/$moduleId"
+          params={{ semesterId: sem.slug, moduleId: mod.slug }}
+          className="hover:text-primary"
+        >
+          {mod.title}
+        </Link>
         <span className="mx-1">/</span>
-        <span>{sub?.title ?? submoduleId}</span>
+        <span>{sub.title}</span>
       </div>
       <PageHeader
-        title={sub?.title ?? submoduleId}
+        title={sub.title}
         subtitle="Cours du sous-module"
-        actions={<AddCourseButton semesterId={semesterId} moduleId={moduleId} submoduleId={submoduleId} />}
+        actions={<AddCourseButton semesterId={sem.id} moduleId={mod.id} submoduleId={sub.id} />}
       />
       <MockNotice />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {seeded.map((c) => (
-          <Link
+        {courses.map((c) => (
+          <ContentCard
             key={c.id}
             to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId"
-            params={{ semesterId, moduleId, submoduleId, courseId: c.id }}
-          >
-            <Card className="transition hover:border-primary/50">
-              <p className="font-medium">{c.title}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {c.flashcardsCount ?? 0} flashcards · {c.videosCount ?? 0} vidéos · {c.qcmTotal ?? 0} QCM
-              </p>
-            </Card>
-          </Link>
+            params={{ semesterId: sem.slug, moduleId: mod.slug, submoduleId: sub.slug, courseId: c.slug }}
+            title={c.title}
+            status={c.source === "local" ? c.status : undefined}
+            source={c.source}
+            actions={
+              c.source === "local" ? (
+                <ItemActions onDelete={() => adminContent.courses.remove(c.id)} />
+              ) : undefined
+            }
+          />
         ))}
-        {custom.map((c) => (
-          <Card key={c.id}>
-            <div className="flex items-center justify-between">
-              <p className="font-medium">{c.title}</p>
-              <Badge tone={c.status === "published" ? "success" : "warn"}>{c.status === "published" ? "Publié" : "Brouillon"}</Badge>
-            </div>
-            <ItemActions onDelete={() => adminContent.courses.remove(c.id)} />
-          </Card>
-        ))}
+        {courses.length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucun cours. Ajoutez-en un pour commencer.</p>
+        )}
       </div>
     </div>
   );

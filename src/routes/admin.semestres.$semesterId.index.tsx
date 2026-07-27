@@ -1,11 +1,11 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 
-import { PageHeader, Card, MockNotice, Badge } from "@/components/admin/AdminUI";
+import { PageHeader, MockNotice } from "@/components/admin/AdminUI";
+import { ContentCard, NotFoundPanel } from "@/components/admin/ContentCard";
 import { AddModuleButton } from "@/components/admin/AddForms";
-import { SEMESTERS } from "@/lib/semesters";
-import { getModulesForSemester } from "@/lib/modules";
-import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
+import { adminContent } from "@/lib/admin-content";
+import { useModules, useSemester } from "@/lib/admin-tree";
 
 export const Route = createFileRoute("/admin/semestres/$semesterId/")({
   component: SemesterView,
@@ -13,9 +13,18 @@ export const Route = createFileRoute("/admin/semestres/$semesterId/")({
 
 function SemesterView() {
   const { semesterId } = Route.useParams();
-  const sem = SEMESTERS.find((s) => s.id === semesterId);
-  const seeded = getModulesForSemester(semesterId);
-  const custom = useContentSubscribe(() => adminContent.modules.list(semesterId));
+  const sem = useSemester(semesterId);
+  const modules = useModules(semesterId);
+
+  if (!sem) {
+    return (
+      <NotFoundPanel
+        message="Ce semestre n'existe pas ou a été supprimé."
+        backTo="/admin/semestres"
+        backLabel="Retour aux semestres"
+      />
+    );
+  }
 
   return (
     <div className="min-w-0">
@@ -24,40 +33,36 @@ function SemesterView() {
         <span className="mx-1">/</span>
         <Link to="/admin/semestres" className="hover:text-primary">Semestres</Link>
         <span className="mx-1">/</span>
-        <span>{sem?.name ?? semesterId}</span>
+        <span>{sem.title}</span>
       </div>
       <PageHeader
-        title={sem?.name ?? semesterId}
+        title={sem.title}
         subtitle="Modules du semestre"
-        actions={<AddModuleButton semesterId={semesterId} />}
+        actions={<AddModuleButton semesterId={sem.id} />}
       />
       <MockNotice />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {seeded.map((m) => (
-          <Card key={m.id} className="transition hover:border-primary/50">
-            <Link
-              to="/admin/semestres/$semesterId/modules/$moduleId"
-              params={{ semesterId, moduleId: m.id }}
-              className="block"
-            >
-              <p className="font-medium">{m.title}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{m.coursesCount} cours</p>
-            </Link>
-            <ItemActions previewTo={`/semestres/${semesterId}/module/${m.id}`} />
-          </Card>
+        {modules.map((m) => (
+          <ContentCard
+            key={m.id}
+            to="/admin/semestres/$semesterId/modules/$moduleId"
+            params={{ semesterId: sem.slug, moduleId: m.slug }}
+            title={m.title}
+            subtitle={m.source === "mock" ? `${m.coursesCount ?? 0} cours` : `ordre ${m.order}`}
+            status={m.source === "local" ? m.status : undefined}
+            source={m.source}
+            actions={
+              m.source === "local" ? (
+                <ItemActions onDelete={() => adminContent.modules.remove(m.id)} />
+              ) : (
+                <ItemActions previewTo={`/semestres/${sem.slug}/module/${m.slug}`} />
+              )
+            }
+          />
         ))}
-
-        {custom.map((m) => (
-          <Card key={m.id}>
-            <div className="flex items-center justify-between">
-              <p className="font-medium">{m.title}</p>
-              <Badge tone={m.status === "published" ? "success" : "warn"}>
-                {m.status === "published" ? "Publié" : "Brouillon"}
-              </Badge>
-            </div>
-            <ItemActions onDelete={() => adminContent.modules.remove(m.id)} />
-          </Card>
-        ))}
+        {modules.length === 0 && (
+          <p className="text-sm text-muted-foreground">Aucun module. Ajoutez-en un pour commencer.</p>
+        )}
       </div>
     </div>
   );
