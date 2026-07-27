@@ -4,9 +4,11 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -128,19 +130,23 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // The admin interface ships its own header/sidebar: never wrap it in the student layout.
+  const isAdminArea = pathname === "/admin" || pathname.startsWith("/admin/");
 
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-screen flex-col bg-background">
-        <Navbar />
+        {!isAdminArea && <Navbar />}
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <div className="flex-1">
           <Outlet />
         </div>
-        <Footer />
-        <InstagramFab />
+        {!isAdminArea && <Footer />}
+        {!isAdminArea && <InstagramFab />}
         <Toaster position="top-center" richColors />
       </div>
     </QueryClientProvider>
   );
 }
+

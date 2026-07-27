@@ -38,6 +38,7 @@ import { Route as DashboardParametresRouteImport } from './routes/dashboard.para
 import { Route as DashboardAchatsRouteImport } from './routes/dashboard.achats'
 import { Route as AdminUtilisateursRouteImport } from './routes/admin.utilisateurs'
 import { Route as AdminSemestresRouteImport } from './routes/admin.semestres'
+import { Route as AdminProfilRouteImport } from './routes/admin.profil'
 import { Route as AdminParametresRouteImport } from './routes/admin.parametres'
 import { Route as AdminMediasRouteImport } from './routes/admin.medias'
 import { Route as AdminFormationsRouteImport } from './routes/admin.formations'
@@ -213,6 +214,11 @@ const AdminUtilisateursRoute = AdminUtilisateursRouteImport.update({
 const AdminSemestresRoute = AdminSemestresRouteImport.update({
   id: '/semestres',
   path: '/semestres',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProfilRoute = AdminProfilRouteImport.update({
+  id: '/profil',
+  path: '/profil',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminParametresRoute = AdminParametresRouteImport.update({
@@ -428,6 +434,7 @@ export interface FileRoutesByFullPath {
   '/admin/formations': typeof AdminFormationsRouteWithChildren
   '/admin/medias': typeof AdminMediasRoute
   '/admin/parametres': typeof AdminParametresRoute
+  '/admin/profil': typeof AdminProfilRoute
   '/admin/semestres': typeof AdminSemestresRouteWithChildren
   '/admin/utilisateurs': typeof AdminUtilisateursRouteWithChildren
   '/dashboard/achats': typeof DashboardAchatsRoute
@@ -483,6 +490,7 @@ export interface FileRoutesByTo {
   '/admin/ebooks': typeof AdminEbooksRoute
   '/admin/medias': typeof AdminMediasRoute
   '/admin/parametres': typeof AdminParametresRoute
+  '/admin/profil': typeof AdminProfilRoute
   '/dashboard/achats': typeof DashboardAchatsRoute
   '/dashboard/parametres': typeof DashboardParametresRoute
   '/dashboard/progression': typeof DashboardProgressionRoute
@@ -537,6 +545,7 @@ export interface FileRoutesById {
   '/admin/formations': typeof AdminFormationsRouteWithChildren
   '/admin/medias': typeof AdminMediasRoute
   '/admin/parametres': typeof AdminParametresRoute
+  '/admin/profil': typeof AdminProfilRoute
   '/admin/semestres': typeof AdminSemestresRouteWithChildren
   '/admin/utilisateurs': typeof AdminUtilisateursRouteWithChildren
   '/dashboard/achats': typeof DashboardAchatsRoute
@@ -601,6 +610,7 @@ export interface FileRouteTypes {
     | '/admin/formations'
     | '/admin/medias'
     | '/admin/parametres'
+    | '/admin/profil'
     | '/admin/semestres'
     | '/admin/utilisateurs'
     | '/dashboard/achats'
@@ -656,6 +666,7 @@ export interface FileRouteTypes {
     | '/admin/ebooks'
     | '/admin/medias'
     | '/admin/parametres'
+    | '/admin/profil'
     | '/dashboard/achats'
     | '/dashboard/parametres'
     | '/dashboard/progression'
@@ -709,6 +720,7 @@ export interface FileRouteTypes {
     | '/admin/formations'
     | '/admin/medias'
     | '/admin/parametres'
+    | '/admin/profil'
     | '/admin/semestres'
     | '/admin/utilisateurs'
     | '/dashboard/achats'
@@ -971,6 +983,13 @@ declare module '@tanstack/react-router' {
       path: '/semestres'
       fullPath: '/admin/semestres'
       preLoaderRoute: typeof AdminSemestresRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/profil': {
+      id: '/admin/profil'
+      path: '/profil'
+      fullPath: '/admin/profil'
+      preLoaderRoute: typeof AdminProfilRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/parametres': {
@@ -1306,6 +1325,7 @@ interface AdminRouteChildren {
   AdminFormationsRoute: typeof AdminFormationsRouteWithChildren
   AdminMediasRoute: typeof AdminMediasRoute
   AdminParametresRoute: typeof AdminParametresRoute
+  AdminProfilRoute: typeof AdminProfilRoute
   AdminSemestresRoute: typeof AdminSemestresRouteWithChildren
   AdminUtilisateursRoute: typeof AdminUtilisateursRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
@@ -1318,6 +1338,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminFormationsRoute: AdminFormationsRouteWithChildren,
   AdminMediasRoute: AdminMediasRoute,
   AdminParametresRoute: AdminParametresRoute,
+  AdminProfilRoute: AdminProfilRoute,
   AdminSemestresRoute: AdminSemestresRouteWithChildren,
   AdminUtilisateursRoute: AdminUtilisateursRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
