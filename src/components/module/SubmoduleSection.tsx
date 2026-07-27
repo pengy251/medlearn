@@ -9,6 +9,7 @@ type Props = {
   moduleId: string;
   expandedId: string | null;
   onToggle: (courseId: string) => void;
+  onQcmReset?: () => void;
 };
 
 export function SubmoduleSection({
@@ -18,6 +19,7 @@ export function SubmoduleSection({
   moduleId,
   expandedId,
   onToggle,
+  onQcmReset,
 }: Props) {
   return (
     <section
@@ -68,6 +70,7 @@ export function SubmoduleSection({
                 moduleId={moduleId}
                 expanded={expandedId === c.id}
                 onToggle={() => onToggle(c.id)}
+                onQcmReset={onQcmReset}
               />
             </Reveal>
           ))}
