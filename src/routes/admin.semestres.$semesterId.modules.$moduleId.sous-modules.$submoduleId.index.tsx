@@ -7,7 +7,7 @@ import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
 export const Route = createFileRoute(
-  "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId",
+  "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/",
 )({ component: SubmoduleView });
 
 function SubmoduleView() {

@@ -6,7 +6,7 @@ import { FORMATIONS } from "@/lib/formations";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
-export const Route = createFileRoute("/admin/formations")({
+export const Route = createFileRoute("/admin/formations/")({
   component: FormationsAdmin,
 });
 

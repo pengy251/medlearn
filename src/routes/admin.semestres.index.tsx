@@ -6,7 +6,7 @@ import { AddSemesterButton } from "@/components/admin/AddForms";
 import { SEMESTERS } from "@/lib/semesters";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 
-export const Route = createFileRoute("/admin/semestres")({
+export const Route = createFileRoute("/admin/semestres/")({
   component: SemestersList,
 });
 

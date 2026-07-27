@@ -7,7 +7,7 @@ import { getModulesForSemester } from "@/lib/modules";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
-export const Route = createFileRoute("/admin/semestres/$semesterId")({
+export const Route = createFileRoute("/admin/semestres/$semesterId/")({
   component: SemesterView,
 });
 
