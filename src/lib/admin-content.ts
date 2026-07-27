@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 
 export type ContentStatus = "draft" | "published" | "hidden";
 
-export type AdminSemester = { id: string; name: string; code: string; order: number; status: ContentStatus; image?: string | null };
-export type AdminModule = { id: string; semesterId: string; title: string; order: number; status: ContentStatus; image?: string | null };
-export type AdminSubmodule = { id: string; moduleId: string; title: string; description?: string; order: number; status: ContentStatus };
-export type AdminCourse = { id: string; submoduleId: string; title: string; order: number; status: ContentStatus };
+export type AdminSemester = { id: string; slug?: string; createdAt?: string; name: string; code: string; order: number; status: ContentStatus; image?: string | null };
+export type AdminModule = { id: string; slug?: string; createdAt?: string; semesterId: string; title: string; order: number; status: ContentStatus; image?: string | null };
+export type AdminSubmodule = { id: string; slug?: string; createdAt?: string; semesterId?: string; moduleId: string; title: string; description?: string; order: number; status: ContentStatus };
+export type AdminCourse = { id: string; slug?: string; createdAt?: string; semesterId?: string; moduleId?: string; submoduleId: string; title: string; order: number; status: ContentStatus };
 export type AdminSummary = { id: string; courseId: string; title: string; pdfName: string; printAllowed: boolean; status: ContentStatus };
 export type AdminFlashcard = { id: string; courseId: string; question: string; answer: string; order: number };
 export type AdminVideo = { id: string; courseId: string; title: string; url: string; duration: string; order: number; chapter?: string; status: ContentStatus };
@@ -64,22 +64,38 @@ function id(prefix: string) {
 export const adminContent = {
   semesters: {
     list: () => read<AdminSemester>(KEYS.sem),
-    add: (v: Omit<AdminSemester, "id">) => write(KEYS.sem, [...read<AdminSemester>(KEYS.sem), { ...v, id: id("sem") }]),
+    add: (v: Omit<AdminSemester, "id"> & { id?: string }) => {
+      const item: AdminSemester = { ...v, id: v.id ?? id("sem") };
+      write(KEYS.sem, [...read<AdminSemester>(KEYS.sem), item]);
+      return item;
+    },
     remove: (i: string) => write(KEYS.sem, read<AdminSemester>(KEYS.sem).filter((s) => s.id !== i)),
   },
   modules: {
     list: (semesterId?: string) => read<AdminModule>(KEYS.mod).filter((m) => !semesterId || m.semesterId === semesterId),
-    add: (v: Omit<AdminModule, "id">) => write(KEYS.mod, [...read<AdminModule>(KEYS.mod), { ...v, id: id("mod") }]),
+    add: (v: Omit<AdminModule, "id"> & { id?: string }) => {
+      const item: AdminModule = { ...v, id: v.id ?? id("mod") };
+      write(KEYS.mod, [...read<AdminModule>(KEYS.mod), item]);
+      return item;
+    },
     remove: (i: string) => write(KEYS.mod, read<AdminModule>(KEYS.mod).filter((s) => s.id !== i)),
   },
   submodules: {
     list: (moduleId?: string) => read<AdminSubmodule>(KEYS.sub).filter((m) => !moduleId || m.moduleId === moduleId),
-    add: (v: Omit<AdminSubmodule, "id">) => write(KEYS.sub, [...read<AdminSubmodule>(KEYS.sub), { ...v, id: id("sub") }]),
+    add: (v: Omit<AdminSubmodule, "id"> & { id?: string }) => {
+      const item: AdminSubmodule = { ...v, id: v.id ?? id("sub") };
+      write(KEYS.sub, [...read<AdminSubmodule>(KEYS.sub), item]);
+      return item;
+    },
     remove: (i: string) => write(KEYS.sub, read<AdminSubmodule>(KEYS.sub).filter((s) => s.id !== i)),
   },
   courses: {
     list: (submoduleId?: string) => read<AdminCourse>(KEYS.crs).filter((m) => !submoduleId || m.submoduleId === submoduleId),
-    add: (v: Omit<AdminCourse, "id">) => write(KEYS.crs, [...read<AdminCourse>(KEYS.crs), { ...v, id: id("crs") }]),
+    add: (v: Omit<AdminCourse, "id"> & { id?: string }) => {
+      const item: AdminCourse = { ...v, id: v.id ?? id("crs") };
+      write(KEYS.crs, [...read<AdminCourse>(KEYS.crs), item]);
+      return item;
+    },
     remove: (i: string) => write(KEYS.crs, read<AdminCourse>(KEYS.crs).filter((s) => s.id !== i)),
   },
   summaries: {
