@@ -56,14 +56,18 @@ export function ItemMenu({
       const t = e.target as Node;
       if (!wrapRef.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
     };
-    const close = () => setOpen(false);
+    // Keep the portalled menu anchored instead of closing it on scroll/resize.
+    const reposition = () => {
+      const rect = btnRef.current?.getBoundingClientRect();
+      if (rect) setPos({ top: rect.bottom + 4, left: Math.max(8, rect.right - 208) });
+    };
     document.addEventListener("mousedown", onDoc);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
     return () => {
       document.removeEventListener("mousedown", onDoc);
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
     };
   }, [open]);
 
