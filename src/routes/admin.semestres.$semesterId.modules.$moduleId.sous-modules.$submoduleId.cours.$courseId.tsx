@@ -114,23 +114,17 @@ function CourseView() {
           {sessions.length === 0 ? (
             <Empty />
           ) : (
-            sessions.map((s) => {
-              const qCount = adminContent.qcmQuestions.list(s.id).length;
-              return (
-                <Card key={s.id}>
-                  <div className="flex items-center justify-between">
-                    <p className="font-medium">{s.label}</p>
-                    <Badge tone="info">{qCount} question(s)</Badge>
-                  </div>
-                  <ItemActions
-                    previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/qcm`}
-                    onDelete={() => adminContent.qcmSessions.remove(s.id)}
-                  />
-                </Card>
-              );
-            })
+            sessions.map((s) => (
+              <SessionCard
+                key={s.id}
+                sessionId={s.id}
+                label={s.label}
+                previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/qcm`}
+              />
+            ))
           )}
         </Section>
+
       </div>
     </div>
   );
