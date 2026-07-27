@@ -2,7 +2,9 @@ import { Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/
 import { useEffect } from "react";
 import { toast } from "sonner";
 
+import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+
 import { useAdminMock } from "@/lib/admin-auth";
 import { useAuthUser } from "@/lib/auth-state";
 
@@ -60,13 +62,16 @@ function AdminLayout() {
 
 
   return (
-    <main className="relative px-5 pb-16 pt-20 sm:px-8 sm:pt-24">
-      <div className="mx-auto flex w-full max-w-[1400px] gap-8">
-        <AdminSidebar />
-        <div className="min-w-0 flex-1">
-          <Outlet />
+    <>
+      <AdminHeader />
+      <main className="relative px-5 pb-16 pt-20 sm:px-8 sm:pt-24">
+        <div className="mx-auto flex w-full max-w-[1400px] gap-8">
+          <AdminSidebar />
+          <div className="min-w-0 flex-1">
+            <Outlet />
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }
