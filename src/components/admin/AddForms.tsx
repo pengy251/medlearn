@@ -7,6 +7,13 @@ import { getModulesForSemester } from "@/lib/modules";
 import { getSubmodulesForModule, getCoursesForSubmodule } from "@/lib/courses";
 import { EBOOK_CATEGORIES } from "@/lib/ebooks";
 
+let idSeq = 0;
+/** Stable per-item id so editing one row never remounts the others. */
+function newId() {
+  idSeq += 1;
+  return `fc-${idSeq}`;
+}
+
 function AutosaveNote() {
   return <p className="text-[0.7rem] italic text-muted-foreground">Enregistré automatiquement</p>;
 }
@@ -354,7 +361,7 @@ export function AddFlashcardsButton({ courseId }: { courseId: string }) {
         {mode === "manual" ? (
           <div className="space-y-3">
             {cards.map((c, i) => (
-              <div key={i} className="grid gap-2 rounded-xl border border-glass-border bg-background/40 p-3 sm:grid-cols-2">
+              <div key={c.id} className="grid gap-2 rounded-xl border border-glass-border bg-background/40 p-3 sm:grid-cols-2">
                 <Field label={`Question ${i + 1}`}>
                   <input className={inputCls} value={c.question} onChange={(e) => setCards((cs) => cs.map((x, j) => (j === i ? { ...x, question: e.target.value } : x)))} />
                 </Field>
@@ -363,7 +370,7 @@ export function AddFlashcardsButton({ courseId }: { courseId: string }) {
                 </Field>
               </div>
             ))}
-            <BtnGhost onClick={() => setCards((cs) => [...cs, { question: "", answer: "" }])}>+ Ajouter une autre carte</BtnGhost>
+            <BtnGhost onClick={() => setCards((cs) => [...cs, { id: newId(), question: "", answer: "" }])}>+ Ajouter une autre carte</BtnGhost>
           </div>
         ) : (
           <div className="space-y-3">
