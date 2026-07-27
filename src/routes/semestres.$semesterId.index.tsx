@@ -4,9 +4,10 @@ import { Sparkles } from "lucide-react";
 
 import { HeartbeatProgress } from "@/components/semesters/HeartbeatProgress";
 import { ModuleCard } from "@/components/semesters/ModuleCard";
+import { NotFoundPanel } from "@/components/NotFoundPanel";
 import { Reveal } from "@/components/Reveal";
-import { SEMESTERS, applyUserAccess } from "@/lib/semesters";
-import { getModulesForSemester, getSemesterProgress } from "@/lib/modules";
+import { getSemesterProgress } from "@/lib/modules";
+import { useStudentModules, useStudentSemester } from "@/lib/student-content";
 
 export const Route = createFileRoute("/semestres/$semesterId/")({
   head: ({ params }) => ({
@@ -30,17 +31,24 @@ export const Route = createFileRoute("/semestres/$semesterId/")({
 
 function SemesterDetailPage() {
   const { semesterId } = Route.useParams();
-  const semester = useMemo(() => {
-    const base = SEMESTERS.find((s) => s.id === semesterId);
-    if (!base) return null;
-    const withAccess = applyUserAccess([base])[0];
-    return withAccess;
-  }, [semesterId]);
+  // Shared hierarchy repository — resolves by stable id OR slug.
+  const semester = useStudentSemester(semesterId);
+  const modules = useStudentModules(semesterId);
 
-  const modules = useMemo(() => getModulesForSemester(semesterId), [semesterId]);
   const progress = useMemo(() => getSemesterProgress(modules), [modules]);
   const completed = progress >= 100;
   const name = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
+
+  if (!semester) {
+    return (
+      <NotFoundPanel
+        typeLabel="Semestre"
+        parentLabel="Retour aux semestres"
+        parentTo="/semestres"
+      />
+    );
+  }
+
 
   return (
     <main className="relative w-full px-5 pb-24 pt-32 sm:px-8 sm:pt-36">
