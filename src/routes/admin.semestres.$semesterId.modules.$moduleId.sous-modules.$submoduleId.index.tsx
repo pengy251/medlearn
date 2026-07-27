@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useParams } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { PageHeader, Card, MockNotice, Badge } from "@/components/admin/AdminUI";
 import { AddCourseButton } from "@/components/admin/AddForms";
@@ -7,13 +7,11 @@ import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
 export const Route = createFileRoute(
-  "/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId",
+  "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/",
 )({ component: SubmoduleView });
 
 function SubmoduleView() {
-  const { semesterId, moduleId, submoduleId } = useParams({
-    from: "/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId",
-  });
+  const { semesterId, moduleId, submoduleId } = Route.useParams();
   const sub = getSubmodulesForModule(moduleId).find((s) => s.id === submoduleId);
   const seeded = getCoursesForSubmodule(submoduleId);
   const custom = useContentSubscribe(() => adminContent.courses.list(submoduleId));
@@ -21,9 +19,9 @@ function SubmoduleView() {
   return (
     <div className="min-w-0">
       <div className="mb-3 text-xs text-muted-foreground">
-        <Link to="/admin/contenu/semestres/$semesterId" params={{ semesterId }} className="hover:text-primary">{semesterId.toUpperCase()}</Link>
+        <Link to="/admin/semestres/$semesterId" params={{ semesterId }} className="hover:text-primary">{semesterId.toUpperCase()}</Link>
         <span className="mx-1">/</span>
-        <Link to="/admin/contenu/semestres/$semesterId/module/$moduleId" params={{ semesterId, moduleId }} className="hover:text-primary">{moduleId}</Link>
+        <Link to="/admin/semestres/$semesterId/modules/$moduleId" params={{ semesterId, moduleId }} className="hover:text-primary">{moduleId}</Link>
         <span className="mx-1">/</span>
         <span>{sub?.title ?? submoduleId}</span>
       </div>
@@ -37,7 +35,7 @@ function SubmoduleView() {
         {seeded.map((c) => (
           <Link
             key={c.id}
-            to="/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId"
+            to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId"
             params={{ semesterId, moduleId, submoduleId, courseId: c.id }}
           >
             <Card className="transition hover:border-primary/50">

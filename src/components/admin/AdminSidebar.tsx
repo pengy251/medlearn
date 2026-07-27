@@ -29,9 +29,9 @@ const USERS: Item[] = [
 ];
 const CONTENT: Item[] = [
   { to: "/admin/contenu", label: "Explorateur", icon: FolderTree, exact: true },
-  { to: "/admin/contenu/semestres", label: "Semestres", icon: Layers },
-  { to: "/admin/contenu/ebooks", label: "E-books", icon: Library },
-  { to: "/admin/contenu/formations", label: "Formations", icon: GraduationCap },
+  { to: "/admin/semestres", label: "Semestres", icon: Layers },
+  { to: "/admin/ebooks", label: "E-books", icon: Library },
+  { to: "/admin/formations", label: "Formations", icon: GraduationCap },
 ];
 const SYSTEM: Item[] = [
   { to: "/admin/medias", label: "Médias", icon: ImageIcon },

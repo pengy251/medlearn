@@ -1,0 +1,81 @@
+// Temporary local development persistence — replace with Supabase.
+import { useCallback, useEffect, useState } from "react";
+
+import { useAuthUser, type AuthUser } from "@/lib/auth-state";
+
+const KEY = "medlearn:profile";
+const EVENT = "medlearn-profile-change";
+
+export type Profile = {
+  username: string;
+  email: string;
+  faculty: string;
+  year: string;
+  avatarUrl: string | null;
+  registeredAt: string;
+};
+
+export const FACULTIES = [
+  "Faculté de Médecine d'Alger",
+  "Faculté de Médecine d'Oran",
+  "Faculté de Médecine de Constantine",
+  "Faculté de Médecine d'Annaba",
+  "Faculté de Médecine de Tlemcen",
+  "Faculté de Médecine de Sétif",
+];
+
+export const YEARS = ["1ère année", "2ème année", "3ème année", "4ème année", "5ème année", "6ème année"];
+
+function readStored(): Partial<Profile> {
+  if (typeof window === "undefined") return {};
+  try {
+    return JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Partial<Profile>;
+  } catch {
+    return {};
+  }
+}
+
+export function buildProfile(user: AuthUser | null): Profile {
+  const stored = readStored();
+  const username = stored.username ?? user?.username ?? "Étudiant MedLearn";
+  const email =
+    stored.email ??
+    `${username.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "")}@gmail.com`;
+  return {
+    username,
+    email,
+    faculty: stored.faculty ?? user?.faculty ?? FACULTIES[0],
+    year: stored.year ?? user?.year ?? YEARS[2],
+    avatarUrl:
+      stored.avatarUrl ??
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=0F2A43&color=22D3EE&size=160`,
+    registeredAt: stored.registeredAt ?? "12 septembre 2025",
+  };
+}
+
+// Temporary local development persistence — replace with Supabase.
+export function saveProfile(patch: Partial<Profile>) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(KEY, JSON.stringify({ ...readStored(), ...patch }));
+  window.dispatchEvent(new CustomEvent(EVENT));
+}
+
+export function useProfile() {
+  const { user, ready } = useAuthUser();
+  const [profile, setProfile] = useState<Profile>(() => buildProfile(null));
+
+  const refresh = useCallback(() => setProfile(buildProfile(user)), [user]);
+
+  useEffect(() => {
+    refresh();
+    const on = () => refresh();
+    window.addEventListener(EVENT, on);
+    window.addEventListener("storage", on);
+    return () => {
+      window.removeEventListener(EVENT, on);
+      window.removeEventListener("storage", on);
+    };
+  }, [refresh]);
+
+  return { profile, ready, save: saveProfile };
+}

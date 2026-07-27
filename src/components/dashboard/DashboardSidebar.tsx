@@ -25,8 +25,8 @@ const MAIN: ReadonlyArray<{ to: string; label: string; icon: typeof LayoutDashbo
 
 const PERSONAL: ReadonlyArray<{ to: string; label: string; icon: typeof LayoutDashboard }> = [
   { to: "/dashboard/progression", label: "Progression", icon: TrendingUp },
-  { to: "/dashboard/achats", label: "Mes achats", icon: ShoppingBag },
-  { to: "/dashboard/parametres", label: "Paramètres", icon: Settings },
+  { to: "/achats", label: "Mes achats", icon: ShoppingBag },
+  { to: "/parametres", label: "Paramètres", icon: Settings },
 ];
 
 function NavItem({

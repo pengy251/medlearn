@@ -6,7 +6,7 @@ import { AddSemesterButton } from "@/components/admin/AddForms";
 import { SEMESTERS } from "@/lib/semesters";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 
-export const Route = createFileRoute("/admin/contenu/semestres")({
+export const Route = createFileRoute("/admin/semestres/")({
   component: SemestersList,
 });
 
@@ -28,7 +28,7 @@ function SemestersList() {
       <MockNotice />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {SEMESTERS.map((s) => (
-          <Link key={s.id} to="/admin/contenu/semestres/$semesterId" params={{ semesterId: s.id }}>
+          <Link key={s.id} to="/admin/semestres/$semesterId" params={{ semesterId: s.id }}>
             <Card className="transition hover:border-primary/50">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">

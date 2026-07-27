@@ -6,7 +6,7 @@ import { EBOOKS } from "@/lib/ebooks";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
-export const Route = createFileRoute("/admin/contenu/ebooks")({
+export const Route = createFileRoute("/admin/ebooks")({
   component: EbooksAdmin,
 });
 

@@ -1,5 +1,5 @@
-import { Link, createFileRoute, useParams } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
 
 import { PageHeader, Card, MockNotice, Badge } from "@/components/admin/AdminUI";
 import {
@@ -14,13 +14,11 @@ import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
 export const Route = createFileRoute(
-  "/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId",
+  "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId",
 )({ component: CourseView });
 
 function CourseView() {
-  const { semesterId, moduleId, submoduleId, courseId } = useParams({
-    from: "/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId",
-  });
+  const { semesterId, moduleId, submoduleId, courseId } = Route.useParams();
   const course = getCourseById(courseId);
   const summaries = useContentSubscribe(() => adminContent.summaries.list(courseId));
   const flashcards = useContentSubscribe(() => adminContent.flashcards.list(courseId));
@@ -31,7 +29,7 @@ function CourseView() {
     <div className="min-w-0">
       <div className="mb-3 text-xs text-muted-foreground">
         <Link
-          to="/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId"
+          to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId"
           params={{ semesterId, moduleId, submoduleId }}
           className="hover:text-primary"
         >
@@ -116,25 +114,71 @@ function CourseView() {
           {sessions.length === 0 ? (
             <Empty />
           ) : (
-            sessions.map((s) => {
-              const qCount = adminContent.qcmQuestions.list(s.id).length;
-              return (
-                <Card key={s.id}>
-                  <div className="flex items-center justify-between">
-                    <p className="font-medium">{s.label}</p>
-                    <Badge tone="info">{qCount} question(s)</Badge>
-                  </div>
-                  <ItemActions
-                    previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/qcm`}
-                    onDelete={() => adminContent.qcmSessions.remove(s.id)}
-                  />
-                </Card>
-              );
-            })
+            sessions.map((s) => (
+              <SessionCard
+                key={s.id}
+                sessionId={s.id}
+                label={s.label}
+                previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/qcm`}
+              />
+            ))
           )}
         </Section>
+
       </div>
     </div>
+  );
+}
+
+function SessionCard({
+  sessionId,
+  label,
+  previewTo,
+}: {
+  sessionId: string;
+  label: string;
+  previewTo: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const questions = useContentSubscribe(() => adminContent.qcmQuestions.list(sessionId));
+  return (
+    <Card>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 text-left"
+      >
+        <span className="font-medium">{label}</span>
+        <span className="flex items-center gap-2">
+          <Badge tone="info">{questions.length} question(s)</Badge>
+          <span aria-hidden className="text-xs text-muted-foreground">{open ? "▲" : "▼"}</span>
+        </span>
+      </button>
+      {open && (
+        <ul className="mt-3 space-y-2 border-t border-glass-border pt-3">
+          {questions.length === 0 ? (
+            <li className="text-xs text-muted-foreground">
+              Aucune question dans cette session — utilisez « + Ajouter une question QCM ».
+            </li>
+          ) : (
+            questions.map((q) => (
+              <li key={q.id} className="rounded-xl bg-glass px-3 py-2">
+                <p className="text-sm">
+                  <span className="text-muted-foreground">{q.originalNumber}.</span> {q.text}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {q.type === "single" ? "Réponse unique" : "Réponses multiples"} ·{" "}
+                  {q.propositions.filter((p) => p.correct).length} correcte(s)
+                </p>
+                <ItemActions onDelete={() => adminContent.qcmQuestions.remove(q.id)} />
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+      <ItemActions previewTo={previewTo} onDelete={() => adminContent.qcmSessions.remove(sessionId)} />
+    </Card>
   );
 }
 
@@ -142,6 +186,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
       <h2 className="mb-2 text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">{title}</h2>
+
       <div className="space-y-2">{children}</div>
     </section>
   );

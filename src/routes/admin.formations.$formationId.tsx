@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { Link, createFileRoute, useParams } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { PageHeader, Card, MockNotice, Field, inputCls, EmptyState } from "@/components/admin/AdminUI";
 import { BtnGhost, BtnPrimary, BtnDanger } from "@/components/admin/Modal";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 
-export const Route = createFileRoute("/admin/contenu/formations/$formationId")({
+export const Route = createFileRoute("/admin/formations/$formationId")({
   component: FormationEditor,
 });
 
 function FormationEditor() {
-  const { formationId } = useParams({ from: "/admin/contenu/formations/$formationId" });
+  const { formationId } = Route.useParams();
   const formation = useContentSubscribe(() => adminContent.formations.get(formationId));
   const [chapterTitle, setChapterTitle] = useState("");
   const [itemTitle, setItemTitle] = useState("");
@@ -21,7 +21,7 @@ function FormationEditor() {
     return (
       <div>
         <PageHeader title="Formation introuvable" />
-        <Link to="/admin/contenu/formations" className="text-sm text-primary">← Retour</Link>
+        <Link to="/admin/formations" className="text-sm text-primary">← Retour</Link>
       </div>
     );
   }
@@ -58,7 +58,7 @@ function FormationEditor() {
   return (
     <div className="min-w-0">
       <div className="mb-3 text-xs text-muted-foreground">
-        <Link to="/admin/contenu/formations" className="hover:text-primary">Formations</Link>
+        <Link to="/admin/formations" className="hover:text-primary">Formations</Link>
         <span className="mx-1">/</span>
         <span>{formation.title}</span>
       </div>
