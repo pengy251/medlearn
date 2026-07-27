@@ -6,7 +6,7 @@ import { HeartbeatProgress } from "@/components/semesters/HeartbeatProgress";
 import { ModuleCard } from "@/components/semesters/ModuleCard";
 import { NotFoundPanel } from "@/components/NotFoundPanel";
 import { Reveal } from "@/components/Reveal";
-import { getSemesterProgress } from "@/lib/modules";
+import { getSemesterProgress, type Module } from "@/lib/modules";
 import { useStudentModules, useStudentSemester } from "@/lib/student-content";
 
 export const Route = createFileRoute("/semestres/$semesterId/")({
@@ -131,7 +131,7 @@ function SemesterDetailPage() {
   );
 }
 
-function ModulesGrid({ modules }: { modules: ReturnType<typeof getModulesForSemester> }) {
+function ModulesGrid({ modules }: { modules: Module[] }) {
   const count = modules.length;
   const fullRows = Math.floor(count / 4);
   const remainder = count % 4;

@@ -35,7 +35,7 @@ export function NotFoundPanel({
       </p>
       <div className="mt-8">
         <Link
-          {...({ to: parentTo, params: parentParams } as never)}
+          {...({ to: parentTo, params: parentParams } as unknown as Record<string, unknown>)}
           className="inline-flex items-center rounded-full border border-glass-border bg-card px-5 py-2.5 text-sm text-foreground transition-colors hover:border-primary/50 hover:text-primary"
         >
           {parentLabel}
