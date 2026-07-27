@@ -9,6 +9,7 @@ import {
   adminContent,
   useContentSubscribe,
   type AdminExam,
+  type AdminExamQuestion,
   type ContentStatus,
 } from "./admin-content";
 import { findModule, listSubmodules, listCourses, slugify } from "./admin-tree";
@@ -48,6 +49,8 @@ export type PoolQuestion = {
   sessionId: string;
   sessionLabel: string;
   status: ContentStatus;
+  /** Where the question comes from — admin-only information. */
+  source?: "course" | "exam_only";
 };
 
 function newId(): string {
@@ -318,4 +321,136 @@ export function useModuleQuestions(semesterKey: string, moduleKey: string) {
 }
 export function useModuleQcmStatus(semesterKey: string, moduleKey: string) {
   return useContentSubscribe(() => getModuleQcmStatus(semesterKey, moduleKey));
+}
+
+/* --------------------------- exam-only questions -------------------------- */
+
+/** Convert an exam-only question into the shared display shape. */
+export function examQuestionToPool(q: AdminExamQuestion): PoolQuestion {
+  return {
+    id: q.id,
+    originalNumber: q.originalNumber,
+    text: q.text,
+    type: q.type,
+    images: q.image ? [q.image] : [],
+    propositions: q.propositions.map((p) => ({ id: p.key, label: p.key.toUpperCase(), text: p.text })),
+    submoduleId: "",
+    submoduleTitle: "",
+    courseId: "",
+    courseTitle: "",
+    sessionId: "",
+    sessionLabel: "",
+    status: q.status,
+    source: "exam_only",
+  };
+}
+
+export function listExamOnlyQuestions(examId: string): AdminExamQuestion[] {
+  return adminContent.examQuestions.list(examId);
+}
+
+export type ExamQuestionInput = {
+  originalNumber: string;
+  text: string;
+  type: "single" | "multiple";
+  propositions: { key: string; text: string; correct: boolean }[];
+  image?: string | null;
+  explanation?: string;
+  proofSource?: string;
+  proofImage?: string;
+  status: ContentStatus;
+};
+
+export function createExamQuestion(
+  exam: TreeExam,
+  input: ExamQuestionInput,
+  order: number,
+): AdminExamQuestion {
+  return adminContent.examQuestions.add({
+    examId: exam.id,
+    semesterId: exam.semesterId,
+    moduleId: exam.moduleId,
+    originalNumber: input.originalNumber,
+    text: input.text,
+    type: input.type,
+    propositions: input.propositions,
+    correctAnswers: input.propositions.filter((p) => p.correct).map((p) => p.key),
+    image: input.image ?? null,
+    explanation: input.explanation,
+    proofSource: input.proofSource,
+    proofImage: input.proofImage,
+    order,
+    status: input.status,
+  });
+}
+
+export function updateExamQuestion(qid: string, input: ExamQuestionInput) {
+  adminContent.examQuestions.update(qid, {
+    ...input,
+    image: input.image ?? null,
+    correctAnswers: input.propositions.filter((p) => p.correct).map((p) => p.key),
+  });
+}
+
+export function duplicateExamQuestion(qid: string): AdminExamQuestion | null {
+  const src = adminContent.examQuestions.get(qid);
+  if (!src) return null;
+  const siblings = adminContent.examQuestions.list(src.examId);
+  return adminContent.examQuestions.add({
+    examId: src.examId,
+    semesterId: src.semesterId,
+    moduleId: src.moduleId,
+    originalNumber: `${src.originalNumber} (copie)`,
+    text: src.text,
+    type: src.type,
+    propositions: src.propositions.map((p) => ({ ...p })),
+    correctAnswers: [...src.correctAnswers],
+    image: src.image ?? null,
+    explanation: src.explanation,
+    proofSource: src.proofSource,
+    proofImage: src.proofImage,
+    order: siblings.length + 1,
+    status: src.status,
+  });
+}
+
+/** Permanently deletes an exam-only question (the archive copy included). */
+export function deleteExamQuestion(qid: string) {
+  adminContent.examQuestions.remove(qid);
+}
+
+export function deleteExamOnlyQuestionsOf(examId: string) {
+  adminContent.examQuestions.removeByExam(examId);
+}
+
+/**
+ * Copies an exam-only question into a course QCM session.
+ * The original exam-only question is preserved untouched.
+ */
+export function copyExamQuestionToCourse(
+  q: AdminExamQuestion,
+  target: { semesterId?: string; moduleId?: string; submoduleId: string; courseId: string; sessionId: string },
+) {
+  const siblings = adminContent.qcmQuestions.list(target.sessionId);
+  return adminContent.qcmQuestions.add({
+    semesterId: target.semesterId,
+    moduleId: target.moduleId,
+    submoduleId: target.submoduleId,
+    courseId: target.courseId,
+    sessionId: target.sessionId,
+    originalNumber: q.originalNumber || `Q${siblings.length + 1}`,
+    text: q.text,
+    type: q.type,
+    propositions: q.propositions.map((p) => ({ ...p })),
+    correctAnswers: [...q.correctAnswers],
+    proofSource: q.proofSource,
+    proofImage: q.proofImage,
+    imageName: q.image ?? undefined,
+    order: siblings.length + 1,
+    status: q.status,
+  });
+}
+
+export function useExamOnlyQuestions(examId: string) {
+  return useContentSubscribe(() => listExamOnlyQuestions(examId));
 }

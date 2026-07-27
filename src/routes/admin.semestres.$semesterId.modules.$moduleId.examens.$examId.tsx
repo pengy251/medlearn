@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { PageHeader, Card, Badge, Field, inputCls } from "@/components/admin/AdminUI";
@@ -12,10 +12,22 @@ import {
   duplicateExam,
   deleteExam,
   useModuleQcmStatus,
+  useExamOnlyQuestions,
+  examQuestionToPool,
+  createExamQuestion,
+  updateExamQuestion,
+  duplicateExamQuestion,
+  deleteExamQuestion,
+  deleteExamOnlyQuestionsOf,
+  copyExamQuestionToCourse,
+  type ExamQuestionInput,
   type ModuleQcmStatus,
   type PoolQuestion,
   type TreeExam,
 } from "@/lib/admin-exams";
+import { listSubmodules, listCourses } from "@/lib/admin-tree";
+import { adminContent, type AdminExamQuestion } from "@/lib/admin-content";
+import { getSessionsForCourse } from "@/lib/qcm";
 
 export const Route = createFileRoute("/admin/semestres/$semesterId/modules/$moduleId/examens/$examId")({
   component: ExamEditorRoute,
@@ -30,13 +42,26 @@ function ExamEditorRoute() {
   const qcmStatus = useModuleQcmStatus(semesterId, moduleId);
   const navigate = useNavigate();
 
+  const examOnly = useExamOnlyQuestions(exam?.id ?? "");
+
   const [infoOpen, setInfoOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<AdminExamQuestion | null>(null);
+  const [addToCourse, setAddToCourse] = useState<AdminExamQuestion | null>(null);
+  const [confirmDeleteQ, setConfirmDeleteQ] = useState<AdminExamQuestion | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [alsoDeleteOwn, setAlsoDeleteOwn] = useState(false);
   const [preview, setPreview] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const byId = useMemo(() => new Map(pool.map((q) => [q.id, q])), [pool]);
+  const examOnlyById = useMemo(() => new Map(examOnly.map((q) => [q.id, q])), [examOnly]);
+  const byId = useMemo(() => {
+    const m = new Map<string, PoolQuestion>();
+    for (const q of pool) m.set(q.id, { ...q, source: "course" });
+    for (const q of examOnly) m.set(q.id, examQuestionToPool(q));
+    return m;
+  }, [pool, examOnly]);
   const selected = useMemo(
     () => (exam?.selectedQuestionIds ?? []).map((id) => byId.get(id)).filter(Boolean) as PoolQuestion[],
     [exam, byId],
@@ -128,7 +153,15 @@ function ExamEditorRoute() {
       {editable && (
         <div className="mb-6 flex flex-wrap gap-2">
           <BtnGhost onClick={() => setInfoOpen(true)}>Modifier les informations</BtnGhost>
-          <BtnPrimary onClick={() => setPickerOpen(true)}>Ajouter des questions</BtnPrimary>
+          <BtnPrimary onClick={() => setPickerOpen(true)}>Sélectionner depuis les cours</BtnPrimary>
+          <BtnPrimary
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          >
+            Créer une question pour cet examen
+          </BtnPrimary>
           <BtnGhost
             onClick={() => {
               updateExam(exam.id, { questionCount: ids.length });
@@ -171,36 +204,80 @@ function ExamEditorRoute() {
         </Card>
       ) : (
         <ol className="flex flex-col gap-2">
-          {selected.map((q, i) => (
-            <li key={q.id}>
-              <Card className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">
-                    <span className="mr-2 text-muted-foreground">{i + 1}.</span>
-                    {q.originalNumber} — {q.text.length > 110 ? `${q.text.slice(0, 110)}…` : q.text}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {q.submoduleTitle} · {q.courseTitle} · {q.sessionLabel} ·{" "}
-                    {q.type === "single" ? "Réponse unique" : "Réponses multiples"}
-                    {q.images.length > 0 ? " · Image" : ""}
-                  </p>
-                </div>
-                {editable && (
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <SmallBtn onClick={() => move(i, -1)} label="Monter">↑</SmallBtn>
-                    <SmallBtn onClick={() => move(i, 1)} label="Descendre">↓</SmallBtn>
-                    <button
-                      type="button"
-                      onClick={() => persistIds(ids.filter((id) => id !== q.id))}
-                      className="rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-destructive hover:bg-destructive/20"
-                    >
-                      Retirer
-                    </button>
+          {selected.map((q, i) => {
+            const own = examOnlyById.get(q.id) ?? null;
+            return (
+              <li key={q.id}>
+                <Card className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={own ? "info" : "neutral"}>
+                        {own ? "Question propre à l'examen" : "Cours"}
+                      </Badge>
+                      {own && (
+                        <Badge tone={own.status === "published" ? "success" : "warn"}>
+                          {own.status === "published" ? "Publiée" : "Brouillon"}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="mt-2 text-sm font-medium">
+                      <span className="mr-2 text-muted-foreground">{i + 1}.</span>
+                      {q.originalNumber} — {q.text.length > 110 ? `${q.text.slice(0, 110)}…` : q.text}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {own
+                        ? "Créée directement dans cet examen"
+                        : `${q.submoduleTitle} · ${q.courseTitle} · ${q.sessionLabel}`}{" "}
+                      · {q.type === "single" ? "Réponse unique" : "Réponses multiples"}
+                      {q.images.length > 0 ? " · Image" : ""}
+                    </p>
                   </div>
-                )}
-              </Card>
-            </li>
-          ))}
+                  {editable && (
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <SmallBtn onClick={() => move(i, -1)} label="Monter">↑</SmallBtn>
+                      <SmallBtn onClick={() => move(i, 1)} label="Descendre">↓</SmallBtn>
+                      {own ? (
+                        <>
+                          <TextBtn onClick={() => { setEditing(own); setFormOpen(true); }}>Modifier</TextBtn>
+                          <TextBtn
+                            onClick={() => {
+                              const copy = duplicateExamQuestion(own.id);
+                              if (copy) persistIds([...ids, copy.id]);
+                            }}
+                          >
+                            Dupliquer
+                          </TextBtn>
+                          <TextBtn onClick={() => setAddToCourse(own)}>Ajouter aussi à un cours</TextBtn>
+                          <DangerBtn onClick={() => persistIds(ids.filter((id) => id !== q.id))}>
+                            Retirer de l'examen
+                          </DangerBtn>
+                          <DangerBtn onClick={() => setConfirmDeleteQ(own)}>Supprimer définitivement</DangerBtn>
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId"
+                            params={{
+                              semesterId: sem.slug,
+                              moduleId: mod.slug,
+                              submoduleId: q.submoduleId,
+                              courseId: q.courseId,
+                            }}
+                            className="rounded-full border border-glass-border bg-glass px-2.5 py-1 text-muted-foreground hover:border-primary/50 hover:text-primary"
+                          >
+                            Modifier dans le cours
+                          </Link>
+                          <DangerBtn onClick={() => persistIds(ids.filter((id) => id !== q.id))}>
+                            Retirer de l'examen
+                          </DangerBtn>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </Card>
+              </li>
+            );
+          })}
         </ol>
       )}
 
@@ -225,6 +302,64 @@ function ExamEditorRoute() {
         }}
       />
 
+      <ExamQuestionFormModal
+        key={editing?.id ?? "new"}
+        open={formOpen}
+        question={editing}
+        nextOrder={ids.length + 1}
+        onClose={() => {
+          setFormOpen(false);
+          setEditing(null);
+        }}
+        onSave={(input, keepOpen) => {
+          if (editing) {
+            updateExamQuestion(editing.id, input);
+          } else {
+            const created = createExamQuestion(exam, input, ids.length + 1);
+            persistIds([...ids, created.id]);
+          }
+          if (!keepOpen) {
+            setFormOpen(false);
+            setEditing(null);
+          } else {
+            setEditing(null);
+          }
+        }}
+      />
+
+      <AddToCourseModal
+        open={addToCourse !== null}
+        question={addToCourse}
+        semesterId={mod.semesterId}
+        moduleId={mod.id}
+        onClose={() => setAddToCourse(null)}
+      />
+
+      <Modal
+        open={confirmDeleteQ !== null}
+        onClose={() => setConfirmDeleteQ(null)}
+        title="Supprimer définitivement cette question ?"
+        footer={
+          <>
+            <BtnGhost onClick={() => setConfirmDeleteQ(null)}>Annuler</BtnGhost>
+            <BtnDanger
+              onClick={() => {
+                if (!confirmDeleteQ) return;
+                deleteExamQuestion(confirmDeleteQ.id);
+                persistIds(ids.filter((id) => id !== confirmDeleteQ.id));
+                setConfirmDeleteQ(null);
+              }}
+            >
+              Supprimer définitivement
+            </BtnDanger>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-foreground">
+          Cette question propre à l'examen sera définitivement supprimée.
+        </p>
+      </Modal>
+
       <Modal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
@@ -234,6 +369,7 @@ function ExamEditorRoute() {
             <BtnGhost onClick={() => setDeleteOpen(false)}>Annuler</BtnGhost>
             <BtnDanger
               onClick={() => {
+                if (alsoDeleteOwn) deleteExamOnlyQuestionsOf(exam.id);
                 deleteExam(exam.id);
                 setDeleteOpen(false);
                 navigate({
@@ -250,6 +386,20 @@ function ExamEditorRoute() {
         <p className="text-sm text-muted-foreground">
           Cette action est définitive. L'examen « {exam.title} » sera supprimé.
         </p>
+        {examOnly.length > 0 && (
+          <label className="mt-4 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={alsoDeleteOwn}
+              onChange={(e) => setAlsoDeleteOwn(e.target.checked)}
+            />
+            <span>
+              Supprimer aussi définitivement les {examOnly.length} question
+              {examOnly.length > 1 ? "s" : ""} propre{examOnly.length > 1 ? "s" : ""} à cet examen.
+            </span>
+          </label>
+        )}
       </Modal>
     </div>
   );
@@ -263,6 +413,30 @@ function SmallBtn({ onClick, label, children }: { onClick: () => void; label: st
       aria-label={label}
       title={label}
       className="rounded-full border border-glass-border bg-glass px-2.5 py-1 text-muted-foreground hover:border-primary/50 hover:text-primary"
+    >
+      {children}
+    </button>
+  );
+}
+
+function TextBtn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full border border-glass-border bg-glass px-2.5 py-1 text-muted-foreground hover:border-primary/50 hover:text-primary"
+    >
+      {children}
+    </button>
+  );
+}
+
+function DangerBtn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-destructive hover:bg-destructive/20"
     >
       {children}
     </button>
@@ -584,5 +758,386 @@ function ExamPreview({ exam, questions, onBack }: { exam: TreeExam; questions: P
         </Card>
       )}
     </div>
+  );
+}
+
+/* --------------------- exam-only question creation form -------------------- */
+
+const LETTERS = "ABCDEFGHIJ".split("");
+
+type PropDraft = { key: string; text: string; correct: boolean };
+
+function emptyProps(): PropDraft[] {
+  return LETTERS.slice(0, 5).map((k) => ({ key: k.toLowerCase(), text: "", correct: false }));
+}
+
+function ExamQuestionFormModal({
+  open,
+  question,
+  nextOrder,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  question: AdminExamQuestion | null;
+  nextOrder: number;
+  onClose: () => void;
+  onSave: (input: ExamQuestionInput, keepOpen: boolean) => void;
+}) {
+  const [number, setNumber] = useState(question?.originalNumber ?? `Q${nextOrder}`);
+  const [text, setText] = useState(question?.text ?? "");
+  const [type, setType] = useState<"single" | "multiple">(question?.type ?? "single");
+  const [props, setProps] = useState<PropDraft[]>(
+    question ? question.propositions.map((p) => ({ ...p })) : emptyProps(),
+  );
+  const [image, setImage] = useState<string>(question?.image ?? "");
+  const [explanation, setExplanation] = useState(question?.explanation ?? "");
+  const [proofSource, setProofSource] = useState(question?.proofSource ?? "");
+  const [proofImage, setProofImage] = useState(question?.proofImage ?? "");
+  const [status, setStatus] = useState<"draft" | "published">(
+    (question?.status as "draft" | "published") ?? "draft",
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [order, setOrder] = useState(nextOrder);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    // Fresh creation: align the suggested number with the current exam length.
+    if (!question) {
+      setOrder(nextOrder);
+      setNumber(`Q${nextOrder}`);
+    }
+    window.setTimeout(() => textRef.current?.focus(), 50);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const reset = (nextNumber: number) => {
+    setNumber(`Q${nextNumber}`);
+    setText("");
+    setType("single");
+    setProps(emptyProps());
+    setImage("");
+    setExplanation("");
+    setProofSource("");
+    setProofImage("");
+    setStatus("draft");
+    setError(null);
+    textRef.current?.focus();
+  };
+
+  const build = (): ExamQuestionInput | null => {
+    const filled = props.filter((p) => p.text.trim() !== "");
+    if (!text.trim()) {
+      setError("Le texte de la question est obligatoire.");
+      return null;
+    }
+    if (filled.length < 2) {
+      setError("Deux propositions au minimum sont requises.");
+      return null;
+    }
+    const correct = filled.filter((p) => p.correct);
+    if (correct.length === 0) {
+      setError("Au moins une réponse correcte est requise.");
+      return null;
+    }
+    if (type === "single" && correct.length !== 1) {
+      setError("Une question à réponse unique doit avoir exactement une réponse correcte.");
+      return null;
+    }
+    setError(null);
+    return {
+      originalNumber: number.trim() || `Q${order}`,
+      text: text.trim(),
+      type,
+      propositions: filled.map((p) => ({ key: p.key, text: p.text.trim(), correct: p.correct })),
+      image: image.trim() || null,
+      explanation: explanation.trim() || undefined,
+      proofSource: proofSource.trim() || undefined,
+      proofImage: proofImage.trim() || undefined,
+      status,
+    };
+  };
+
+  const setProp = (key: string, patch: Partial<PropDraft>) =>
+    setProps((prev) =>
+      prev.map((p) =>
+        p.key === key
+          ? { ...p, ...patch }
+          : patch.correct && type === "single"
+            ? { ...p, correct: false }
+            : p,
+      ),
+    );
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={question ? "Modifier la question de l'examen" : "Créer une question pour cet examen"}
+      footer={
+        <>
+          <BtnGhost onClick={onClose}>Annuler</BtnGhost>
+          {!question && (
+            <BtnGhost
+              onClick={() => {
+                const input = build();
+                if (!input) return;
+                onSave(input, true);
+                const next = order + 1;
+                setOrder(next);
+                reset(next);
+              }}
+            >
+              Enregistrer et ajouter la suivante
+            </BtnGhost>
+          )}
+          <BtnPrimary
+            onClick={() => {
+              const input = build();
+              if (!input) return;
+              onSave(input, false);
+            }}
+          >
+            Enregistrer
+          </BtnPrimary>
+        </>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Numéro d'origine (optionnel)">
+          <input className={inputCls} value={number} onChange={(e) => setNumber(e.target.value)} />
+        </Field>
+        <Field label="Type">
+          <select className={inputCls} value={type} onChange={(e) => setType(e.target.value as "single" | "multiple")}>
+            <option value="single">Réponse unique</option>
+            <option value="multiple">Réponses multiples</option>
+          </select>
+        </Field>
+      </div>
+
+      <div className="mt-3">
+        <Field label="Texte de la question">
+          <textarea
+            ref={textRef}
+            rows={3}
+            className={inputCls}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Énoncé de la question"
+          />
+        </Field>
+      </div>
+
+      <div className="mt-3">
+        <Field label="Image de la question (optionnelle)">
+          <input
+            className={inputCls}
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
+            placeholder="URL ou nom du fichier"
+          />
+        </Field>
+      </div>
+
+      <p className="mt-5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Propositions</p>
+      <ul className="mt-2 flex flex-col gap-2">
+        {props.map((p) => (
+          <li key={p.key} className="flex items-center gap-2">
+            <span className="w-6 text-sm font-medium text-primary">{p.key.toUpperCase()}</span>
+            <input
+              className={inputCls}
+              value={p.text}
+              onChange={(e) => setProp(p.key, { text: e.target.value })}
+              placeholder={`Proposition ${p.key.toUpperCase()}`}
+            />
+            <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              <input
+                type={type === "single" ? "radio" : "checkbox"}
+                name="correct-prop"
+                checked={p.correct}
+                onChange={(e) => setProp(p.key, { correct: e.target.checked })}
+              />
+              Correcte
+            </label>
+          </li>
+        ))}
+      </ul>
+      <BtnGhost
+        className="mt-2"
+        onClick={() =>
+          setProps((prev) => {
+            const letter = LETTERS[prev.length];
+            if (!letter) return prev;
+            return [...prev, { key: letter.toLowerCase(), text: "", correct: false }];
+          })
+        }
+      >
+        Ajouter une proposition
+      </BtnGhost>
+
+      <div className="mt-4 grid gap-3">
+        <Field label="Explication / correction">
+          <textarea rows={2} className={inputCls} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Source de la preuve (optionnelle)">
+            <input className={inputCls} value={proofSource} onChange={(e) => setProofSource(e.target.value)} />
+          </Field>
+          <Field label="Capture de preuve (optionnelle)">
+            <input className={inputCls} value={proofImage} onChange={(e) => setProofImage(e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Statut">
+          <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as "draft" | "published")}>
+            <option value="draft">Brouillon</option>
+            <option value="published">Publié</option>
+          </select>
+        </Field>
+      </div>
+
+      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+    </Modal>
+  );
+}
+
+/* ----------------------- copy an exam question to a course ---------------- */
+
+function AddToCourseModal({
+  open,
+  question,
+  semesterId,
+  moduleId,
+  onClose,
+}: {
+  open: boolean;
+  question: AdminExamQuestion | null;
+  semesterId: string;
+  moduleId: string;
+  onClose: () => void;
+}) {
+  const [sub, setSub] = useState("");
+  const [course, setCourse] = useState("");
+  const [session, setSession] = useState("");
+  const [newSession, setNewSession] = useState("");
+  const [done, setDone] = useState(false);
+
+  const subs = useMemo(() => listSubmodules(semesterId, moduleId), [semesterId, moduleId]);
+  const courses = useMemo(
+    () => (sub ? listCourses(semesterId, moduleId, sub) : []),
+    [semesterId, moduleId, sub],
+  );
+  const sessions = useMemo(
+    () =>
+      course
+        ? [
+            ...getSessionsForCourse(course).map((s) => ({ id: s.id, label: s.label })),
+            ...adminContent.qcmSessions.list(course).map((s) => ({ id: s.id, label: s.label })),
+          ]
+        : [],
+    [course, open],
+  );
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Ajouter aussi à un cours"
+      footer={
+        <>
+          <BtnGhost onClick={onClose}>Annuler</BtnGhost>
+          <BtnPrimary
+            onClick={() => {
+              if (!question || !sub || !course) return;
+              let sessionId = session;
+              if (!sessionId) {
+                if (!newSession.trim()) return;
+                sessionId = adminContent.qcmSessions.add({
+                  semesterId,
+                  moduleId,
+                  submoduleId: sub,
+                  courseId: course,
+                  type: "Normal",
+                  year: new Date().getFullYear(),
+                  label: newSession.trim(),
+                });
+              }
+              copyExamQuestionToCourse(question, {
+                semesterId,
+                moduleId,
+                submoduleId: sub,
+                courseId: course,
+                sessionId,
+              });
+              setDone(true);
+              window.setTimeout(() => {
+                setDone(false);
+                onClose();
+              }, 900);
+            }}
+          >
+            Créer la copie dans le cours
+          </BtnPrimary>
+        </>
+      }
+    >
+      <p className="text-sm text-muted-foreground">
+        Une copie sera créée dans le cours choisi. La question de l'examen reste inchangée.
+      </p>
+      <div className="mt-4 grid gap-3">
+        <Field label="Sous-module">
+          <select
+            className={inputCls}
+            value={sub}
+            onChange={(e) => {
+              setSub(e.target.value);
+              setCourse("");
+              setSession("");
+            }}
+          >
+            <option value="">Choisir…</option>
+            {subs.map((s) => (
+              <option key={s.id} value={s.id}>{s.title}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Cours">
+          <select
+            className={inputCls}
+            value={course}
+            onChange={(e) => {
+              setCourse(e.target.value);
+              setSession("");
+            }}
+            disabled={!sub}
+          >
+            <option value="">Choisir…</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.title}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Session QCM">
+          <select className={inputCls} value={session} onChange={(e) => setSession(e.target.value)} disabled={!course}>
+            <option value="">Créer une nouvelle session…</option>
+            {sessions.map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+        </Field>
+        {!session && course && (
+          <Field label="Nom de la nouvelle session">
+            <input
+              className={inputCls}
+              value={newSession}
+              onChange={(e) => setNewSession(e.target.value)}
+              placeholder="Normal 2026"
+            />
+          </Field>
+        )}
+      </div>
+      {done && <p className="mt-3 text-sm text-primary">Copie créée dans le cours.</p>}
+    </Modal>
   );
 }
