@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type SemesterPlan = "none" | "qcm_only" | "full";
 export type AccessState = "locked" | "unlocked";
