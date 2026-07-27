@@ -68,8 +68,15 @@ function CourseView() {
             <AddSummaryButton courseId={cid} />
             <AddFlashcardsButton courseId={cid} />
             <AddVideoButton courseId={cid} />
-            <AddQcmSessionButton courseId={cid} />
-            <AddQcmQuestionButton courseId={cid} />
+            <AddQcmSessionButton
+              courseId={cid}
+              hierarchy={{ semesterId: sem.id, moduleId: mod.id, submoduleId: sub.id }}
+            />
+            <AddQcmQuestionButton
+              courseId={cid}
+              hierarchy={{ semesterId: sem.id, moduleId: mod.id, submoduleId: sub.id }}
+            />
+
           </div>
         }
       />
