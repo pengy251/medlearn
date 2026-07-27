@@ -18,9 +18,16 @@ export function Modal({
   size?: "sm" | "md" | "lg";
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Keep the latest onClose without re-running the focus effect on every render:
+  // an inline arrow prop would otherwise re-run cleanup (restoring focus) after each keystroke.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
-    const onEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
+    };
     document.addEventListener("keydown", onEsc);
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
@@ -28,7 +35,8 @@ export function Modal({
       document.removeEventListener("keydown", onEsc);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
+
   if (!open) return null;
   const sizeCls = size === "lg" ? "max-w-3xl" : size === "sm" ? "max-w-sm" : "max-w-lg";
   return (
