@@ -16,6 +16,7 @@ import {
   getQuestionStatus,
   type QuestionStatus,
 } from "@/lib/exam-scoring";
+import { useStudentExam, useStudentModule, useStudentSemester } from "@/lib/student-content";
 
 export const Route = createFileRoute(
   "/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/",
