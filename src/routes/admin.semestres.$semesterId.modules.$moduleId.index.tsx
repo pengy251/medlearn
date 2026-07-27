@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useParams } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { PageHeader, Card, MockNotice, Badge } from "@/components/admin/AdminUI";
 import { AddSubmoduleButton, AddExamButton } from "@/components/admin/AddForms";
@@ -12,9 +12,7 @@ export const Route = createFileRoute("/admin/semestres/$semesterId/modules/$modu
 });
 
 function ModuleView() {
-  const { semesterId, moduleId } = useParams({
-    from: "/admin/semestres/$semesterId/modules/$moduleId",
-  });
+  const { semesterId, moduleId } = Route.useParams();
   const mod = getModulesForSemester(semesterId).find((m) => m.id === moduleId);
   const seeded = getSubmodulesForModule(moduleId);
   const custom = useContentSubscribe(() => adminContent.submodules.list(moduleId));

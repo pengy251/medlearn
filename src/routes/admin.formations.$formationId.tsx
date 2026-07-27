@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, createFileRoute, useParams } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { PageHeader, Card, MockNotice, Field, inputCls, EmptyState } from "@/components/admin/AdminUI";
 import { BtnGhost, BtnPrimary, BtnDanger } from "@/components/admin/Modal";
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/admin/formations/$formationId")({
 });
 
 function FormationEditor() {
-  const { formationId } = useParams({ from: "/admin/formations/$formationId" });
+  const { formationId } = Route.useParams();
   const formation = useContentSubscribe(() => adminContent.formations.get(formationId));
   const [chapterTitle, setChapterTitle] = useState("");
   const [itemTitle, setItemTitle] = useState("");

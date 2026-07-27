@@ -1,4 +1,4 @@
-import { Link, createFileRoute, useParams } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { PageHeader, Card, MockNotice, Badge } from "@/components/admin/AdminUI";
@@ -18,9 +18,7 @@ export const Route = createFileRoute(
 )({ component: CourseView });
 
 function CourseView() {
-  const { semesterId, moduleId, submoduleId, courseId } = useParams({
-    from: "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId",
-  });
+  const { semesterId, moduleId, submoduleId, courseId } = Route.useParams();
   const course = getCourseById(courseId);
   const summaries = useContentSubscribe(() => adminContent.summaries.list(courseId));
   const flashcards = useContentSubscribe(() => adminContent.flashcards.list(courseId));
