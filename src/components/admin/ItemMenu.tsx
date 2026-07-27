@@ -56,6 +56,11 @@ export function ItemMenu({
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Return focus to the actions button once the confirmation dialog closes.
+  const closeConfirm = () => {
+    setConfirming(false);
+    requestAnimationFrame(() => btnRef.current?.focus());
+  };
   const wrapRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -170,13 +175,13 @@ export function ItemMenu({
 
       <DeleteConfirmModal
         open={confirming}
-        onClose={() => setConfirming(false)}
+        onClose={closeConfirm}
         target={target}
         childCounts={childCounts}
         warnings={warnings}
         onConfirm={() => {
           deleteItem(target, removeLocal);
-          setConfirming(false);
+          closeConfirm();
           onDeleted?.();
           toast.success("Contenu supprimé définitivement", {
             description: `${label} « ${target.title} » a été supprimé.`,
