@@ -1,10 +1,12 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 
-import { PageHeader, Card, MockNotice, Badge } from "@/components/admin/AdminUI";
+import { PageHeader, MockNotice } from "@/components/admin/AdminUI";
 import { ContentCard, NotFoundPanel } from "@/components/admin/ContentCard";
 import { AddSubmoduleButton, AddExamButton } from "@/components/admin/AddForms";
 import { ItemActions } from "@/components/admin/ItemActions";
-import { adminContent, useContentSubscribe } from "@/lib/admin-content";
+import { adminContent } from "@/lib/admin-content";
+import { ExamCard } from "@/components/admin/ExamCard";
+import { useExams, deleteExam } from "@/lib/admin-exams";
 import { useModule, useSemester, useSubmodules } from "@/lib/admin-tree";
 
 export const Route = createFileRoute("/admin/semestres/$semesterId/modules/$moduleId/")({
@@ -16,7 +18,8 @@ function ModuleView() {
   const sem = useSemester(semesterId);
   const mod = useModule(semesterId, moduleId);
   const submodules = useSubmodules(semesterId, moduleId);
-  const exams = useContentSubscribe(() => adminContent.exams.list(mod?.id));
+  const exams = useExams(semesterId, moduleId);
+  const navigate = useNavigate();
 
   if (!sem || !mod) {
     return (
@@ -46,7 +49,16 @@ function ModuleView() {
         actions={
           <>
             <AddSubmoduleButton semesterId={sem.id} moduleId={mod.id} />
-            <AddExamButton moduleId={mod.id} />
+            <AddExamButton
+              semesterId={sem.id}
+              moduleId={mod.id}
+              onCreated={(examSlug) =>
+                navigate({
+                  to: "/admin/semestres/$semesterId/modules/$moduleId/examens/$examId",
+                  params: { semesterId: sem.slug, moduleId: mod.slug, examId: examSlug },
+                })
+              }
+            />
           </>
         }
       />
@@ -78,14 +90,13 @@ function ModuleView() {
       <h2 className="mb-2 text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">Examens complets</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {exams.map((e) => (
-          <Card key={e.id}>
-            <div className="flex items-center justify-between">
-              <p className="font-medium">{e.title}</p>
-              <Badge tone={e.status === "published" ? "success" : "warn"}>{e.status === "published" ? "Publié" : "Brouillon"}</Badge>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">{e.sessionType} {e.year} · {e.questionCount} questions · {e.timerMinutes} min</p>
-            <ItemActions onDelete={() => adminContent.exams.remove(e.id)} />
-          </Card>
+          <ExamCard
+            key={e.id}
+            exam={e}
+            semesterSlug={sem.slug}
+            moduleSlug={mod.slug}
+            onDelete={e.source === "local" ? () => deleteExam(e.id) : undefined}
+          />
         ))}
         {exams.length === 0 && (
           <p className="text-sm text-muted-foreground">Aucun examen complet pour ce module.</p>
