@@ -18,6 +18,11 @@ import {
   saveVideoPosition,
   setCurrentVideoId,
 } from "@/lib/videos";
+import {
+  findStudentCourseInModule,
+  useStudentModule,
+  useStudentSemester,
+} from "@/lib/student-content";
 
 export const Route = createFileRoute(
   "/semestres/$semesterId/module/$moduleId/course/$courseId/videos",

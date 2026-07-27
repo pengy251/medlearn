@@ -5,6 +5,11 @@ import { lazy, Suspense, useEffect, useState } from "react";
 
 import { CourseSidebar } from "@/components/course/CourseSidebar";
 import { getResumeForCourse } from "@/lib/course-content";
+import {
+  findStudentCourseInModule,
+  useStudentModule,
+  useStudentSemester,
+} from "@/lib/student-content";
 
 const PdfViewer = lazy(() =>
   import("@/components/course/PdfViewer").then((m) => ({ default: m.PdfViewer })),

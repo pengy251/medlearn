@@ -6,6 +6,11 @@ import { useState } from "react";
 import { CourseSidebar } from "@/components/course/CourseSidebar";
 import { FlashcardViewer } from "@/components/course/FlashcardViewer";
 import { getFlashcardsForCourse } from "@/lib/flashcards";
+import {
+  findStudentCourseInModule,
+  useStudentModule,
+  useStudentSemester,
+} from "@/lib/student-content";
 
 export const Route = createFileRoute(
   "/semestres/$semesterId/module/$moduleId/course/$courseId/flashcards",
