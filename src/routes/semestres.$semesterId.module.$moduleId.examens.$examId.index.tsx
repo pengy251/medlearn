@@ -104,9 +104,28 @@ function ExamPage() {
     );
   }
 
+  if (exam.questions.length === 0) {
+    return (
+      <NotFoundPanel
+        typeLabel="Examen complet"
+        detail="Cet examen ne contient encore aucune question publiée."
+        action={
+          <Link
+            to="/semestres/$semesterId/module/$moduleId"
+            params={{ semesterId, moduleId }}
+            className={notFoundLinkCls}
+          >
+            Retour au module
+          </Link>
+        }
+      />
+    );
+  }
+
   if (!attempt) return null;
 
   const finished = attempt.finishedAt !== null;
+
   const question = exam.questions.find((q) => q.id === currentId) ?? exam.questions[0];
   const index = exam.questions.findIndex((q) => q.id === question.id);
 
