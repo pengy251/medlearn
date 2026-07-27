@@ -626,6 +626,7 @@ export function AddQcmQuestionButton({ courseId, hierarchy }: { courseId: string
       <QcmSessionModal
         open={sessionModal}
         courseId={courseId}
+        hierarchy={hierarchy}
         onClose={() => setSessionModal(false)}
         onCreated={(newId) => setSessionId(newId)}
       />
