@@ -2,6 +2,7 @@ import { useMemo, useState, type ChangeEvent } from "react";
 import { Modal, BtnPrimary, BtnGhost } from "./Modal";
 import { Field, inputCls } from "./AdminUI";
 import { adminContent, useContentSubscribe, type AdminQcmSession } from "@/lib/admin-content";
+import { createSemester, createModule, createSubmodule, createCourse } from "@/lib/admin-tree";
 import { SEMESTERS } from "@/lib/semesters";
 import { getModulesForSemester } from "@/lib/modules";
 import { getSubmodulesForModule, getCoursesForSubmodule } from "@/lib/courses";
@@ -42,7 +43,8 @@ export function AddSemesterButton() {
             <BtnGhost onClick={() => setOpen(false)}>Annuler</BtnGhost>
             <BtnPrimary
               onClick={() => {
-                adminContent.semesters.add({ name, code, order, status, image: null });
+                if (!name.trim()) return;
+                createSemester({ name: name.trim(), code, order, status });
                 setOpen(false);
               }}
             >
@@ -91,7 +93,7 @@ export function AddModuleButton({ semesterId }: { semesterId: string }) {
             <BtnPrimary
               onClick={() => {
                 if (!title) return;
-                adminContent.modules.add({ semesterId: sid, title, order, status, image: null });
+                createModule({ semesterId, title: title.trim(), order, status });
                 setOpen(false);
               }}
             >
@@ -145,7 +147,7 @@ export function AddSubmoduleButton({ semesterId, moduleId }: { semesterId: strin
             <BtnPrimary
               onClick={() => {
                 if (!title) return;
-                adminContent.submodules.add({ moduleId: mid, title, description, order, status });
+                createSubmodule({ semesterId, moduleId, title: title.trim(), description, order, status });
                 setOpen(false);
               }}
             >
@@ -207,7 +209,7 @@ export function AddCourseButton({ semesterId, moduleId, submoduleId }: { semeste
             <BtnPrimary
               onClick={() => {
                 if (!title) return;
-                adminContent.courses.add({ submoduleId: subId, title, order, status });
+                createCourse({ semesterId, moduleId, submoduleId, title: title.trim(), order, status });
                 setOpen(false);
               }}
             >
