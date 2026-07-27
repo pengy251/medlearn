@@ -1,0 +1,168 @@
+import { useEffect, useState, useCallback } from "react";
+
+export type ContentStatus = "draft" | "published" | "hidden";
+
+export type AdminSemester = { id: string; name: string; code: string; order: number; status: ContentStatus; image?: string | null };
+export type AdminModule = { id: string; semesterId: string; title: string; order: number; status: ContentStatus; image?: string | null };
+export type AdminSubmodule = { id: string; moduleId: string; title: string; description?: string; order: number; status: ContentStatus };
+export type AdminCourse = { id: string; submoduleId: string; title: string; order: number; status: ContentStatus };
+export type AdminSummary = { id: string; courseId: string; title: string; pdfName: string; printAllowed: boolean; status: ContentStatus };
+export type AdminFlashcard = { id: string; courseId: string; question: string; answer: string; order: number };
+export type AdminVideo = { id: string; courseId: string; title: string; url: string; duration: string; order: number; chapter?: string; status: ContentStatus };
+export type AdminQcmSession = { id: string; courseId: string; type: "Normal" | "Rattrapage"; year: number; label: string };
+export type AdminQcmQuestion = {
+  id: string;
+  sessionId: string;
+  originalNumber: string;
+  text: string;
+  type: "single" | "multiple";
+  propositions: { key: string; text: string; correct: boolean }[];
+  proofSource?: string;
+  imageName?: string;
+  order: number;
+  status: ContentStatus;
+};
+export type AdminExam = { id: string; moduleId: string; title: string; sessionType: "Normal" | "Rattrapage"; year: number; questionCount: number; timerMinutes: number; status: ContentStatus };
+export type AdminEbook = { id: string; title: string; category: string; pdfName: string; pages: number; description: string; status: ContentStatus };
+export type AdminFormationChapter = { id: string; title: string; items: { id: string; kind: "video" | "pdf"; title: string; url?: string }[] };
+export type AdminFormation = { id: string; title: string; description: string; thumbnail?: string; chapters: AdminFormationChapter[]; status: ContentStatus };
+
+const KEYS = {
+  sem: "medlearn:admin:c:semesters",
+  mod: "medlearn:admin:c:modules",
+  sub: "medlearn:admin:c:submodules",
+  crs: "medlearn:admin:c:courses",
+  sum: "medlearn:admin:c:summaries",
+  flash: "medlearn:admin:c:flashcards",
+  vid: "medlearn:admin:c:videos",
+  qcmS: "medlearn:admin:c:qcm-sessions",
+  qcmQ: "medlearn:admin:c:qcm-questions",
+  exam: "medlearn:admin:c:exams",
+  ebook: "medlearn:admin:c:ebooks",
+  form: "medlearn:admin:c:formations",
+};
+const EVENT = "medlearn-admin-content";
+
+function read<T>(key: string): T[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return JSON.parse(window.localStorage.getItem(key) ?? "[]") as T[];
+  } catch {
+    return [];
+  }
+}
+function write<T>(key: string, v: T[]) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(key, JSON.stringify(v));
+  window.dispatchEvent(new CustomEvent(EVENT));
+}
+
+function id(prefix: string) {
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export const adminContent = {
+  semesters: {
+    list: () => read<AdminSemester>(KEYS.sem),
+    add: (v: Omit<AdminSemester, "id">) => write(KEYS.sem, [...read<AdminSemester>(KEYS.sem), { ...v, id: id("sem") }]),
+    remove: (i: string) => write(KEYS.sem, read<AdminSemester>(KEYS.sem).filter((s) => s.id !== i)),
+  },
+  modules: {
+    list: (semesterId?: string) => read<AdminModule>(KEYS.mod).filter((m) => !semesterId || m.semesterId === semesterId),
+    add: (v: Omit<AdminModule, "id">) => write(KEYS.mod, [...read<AdminModule>(KEYS.mod), { ...v, id: id("mod") }]),
+    remove: (i: string) => write(KEYS.mod, read<AdminModule>(KEYS.mod).filter((s) => s.id !== i)),
+  },
+  submodules: {
+    list: (moduleId?: string) => read<AdminSubmodule>(KEYS.sub).filter((m) => !moduleId || m.moduleId === moduleId),
+    add: (v: Omit<AdminSubmodule, "id">) => write(KEYS.sub, [...read<AdminSubmodule>(KEYS.sub), { ...v, id: id("sub") }]),
+    remove: (i: string) => write(KEYS.sub, read<AdminSubmodule>(KEYS.sub).filter((s) => s.id !== i)),
+  },
+  courses: {
+    list: (submoduleId?: string) => read<AdminCourse>(KEYS.crs).filter((m) => !submoduleId || m.submoduleId === submoduleId),
+    add: (v: Omit<AdminCourse, "id">) => write(KEYS.crs, [...read<AdminCourse>(KEYS.crs), { ...v, id: id("crs") }]),
+    remove: (i: string) => write(KEYS.crs, read<AdminCourse>(KEYS.crs).filter((s) => s.id !== i)),
+  },
+  summaries: {
+    list: (courseId?: string) => read<AdminSummary>(KEYS.sum).filter((m) => !courseId || m.courseId === courseId),
+    add: (v: Omit<AdminSummary, "id">) => write(KEYS.sum, [...read<AdminSummary>(KEYS.sum), { ...v, id: id("sum") }]),
+    remove: (i: string) => write(KEYS.sum, read<AdminSummary>(KEYS.sum).filter((s) => s.id !== i)),
+  },
+  flashcards: {
+    list: (courseId?: string) => read<AdminFlashcard>(KEYS.flash).filter((m) => !courseId || m.courseId === courseId),
+    addMany: (v: Omit<AdminFlashcard, "id">[]) =>
+      write(KEYS.flash, [...read<AdminFlashcard>(KEYS.flash), ...v.map((x) => ({ ...x, id: id("fc") }))]),
+    remove: (i: string) => write(KEYS.flash, read<AdminFlashcard>(KEYS.flash).filter((s) => s.id !== i)),
+  },
+  videos: {
+    list: (courseId?: string) => read<AdminVideo>(KEYS.vid).filter((m) => !courseId || m.courseId === courseId),
+    add: (v: Omit<AdminVideo, "id">) => write(KEYS.vid, [...read<AdminVideo>(KEYS.vid), { ...v, id: id("vid") }]),
+    remove: (i: string) => write(KEYS.vid, read<AdminVideo>(KEYS.vid).filter((s) => s.id !== i)),
+  },
+  qcmSessions: {
+    list: (courseId?: string) => read<AdminQcmSession>(KEYS.qcmS).filter((m) => !courseId || m.courseId === courseId),
+    add: (v: Omit<AdminQcmSession, "id">) => write(KEYS.qcmS, [...read<AdminQcmSession>(KEYS.qcmS), { ...v, id: id("qs") }]),
+    remove: (i: string) => write(KEYS.qcmS, read<AdminQcmSession>(KEYS.qcmS).filter((s) => s.id !== i)),
+  },
+  qcmQuestions: {
+    list: (sessionId?: string) => read<AdminQcmQuestion>(KEYS.qcmQ).filter((m) => !sessionId || m.sessionId === sessionId),
+    add: (v: Omit<AdminQcmQuestion, "id">) => write(KEYS.qcmQ, [...read<AdminQcmQuestion>(KEYS.qcmQ), { ...v, id: id("qq") }]),
+    remove: (i: string) => write(KEYS.qcmQ, read<AdminQcmQuestion>(KEYS.qcmQ).filter((s) => s.id !== i)),
+  },
+  exams: {
+    list: (moduleId?: string) => read<AdminExam>(KEYS.exam).filter((m) => !moduleId || m.moduleId === moduleId),
+    add: (v: Omit<AdminExam, "id">) => write(KEYS.exam, [...read<AdminExam>(KEYS.exam), { ...v, id: id("ex") }]),
+    remove: (i: string) => write(KEYS.exam, read<AdminExam>(KEYS.exam).filter((s) => s.id !== i)),
+  },
+  ebooks: {
+    list: () => read<AdminEbook>(KEYS.ebook),
+    add: (v: Omit<AdminEbook, "id">) => write(KEYS.ebook, [...read<AdminEbook>(KEYS.ebook), { ...v, id: id("eb") }]),
+    remove: (i: string) => write(KEYS.ebook, read<AdminEbook>(KEYS.ebook).filter((s) => s.id !== i)),
+  },
+  formations: {
+    list: () => read<AdminFormation>(KEYS.form),
+    get: (fid: string) => read<AdminFormation>(KEYS.form).find((f) => f.id === fid) ?? null,
+    add: (v: Omit<AdminFormation, "id">) => write(KEYS.form, [...read<AdminFormation>(KEYS.form), { ...v, id: id("fm") }]),
+    update: (fid: string, patch: Partial<AdminFormation>) =>
+      write(KEYS.form, read<AdminFormation>(KEYS.form).map((f) => (f.id === fid ? { ...f, ...patch } : f))),
+    remove: (i: string) => write(KEYS.form, read<AdminFormation>(KEYS.form).filter((s) => s.id !== i)),
+  },
+};
+
+export function useContentSubscribe<T>(read: () => T): T {
+  const [v, setV] = useState<T>(read);
+  const refresh = useCallback(() => setV(read()), [read]);
+  useEffect(() => {
+    refresh();
+    const on = () => refresh();
+    window.addEventListener(EVENT, on);
+    window.addEventListener("storage", on);
+    return () => {
+      window.removeEventListener(EVENT, on);
+      window.removeEventListener("storage", on);
+    };
+  }, [refresh]);
+  return v;
+}
+
+export function useAutosaveDraft(key: string, value: unknown) {
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const t = setTimeout(() => {
+      window.localStorage.setItem(`medlearn:admin:draft:${key}`, JSON.stringify(value));
+      setSavedAt(Date.now());
+    }, 500);
+    return () => clearTimeout(t);
+  }, [key, value]);
+  return savedAt;
+}
+
+export function readDraft<T>(key: string): T | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`medlearn:admin:draft:${key}`);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
