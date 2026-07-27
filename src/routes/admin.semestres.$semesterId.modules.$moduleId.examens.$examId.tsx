@@ -11,6 +11,8 @@ import {
   updateExam,
   duplicateExam,
   deleteExam,
+  useModuleQcmStatus,
+  type ModuleQcmStatus,
   type PoolQuestion,
   type TreeExam,
 } from "@/lib/admin-exams";
@@ -25,6 +27,7 @@ function ExamEditorRoute() {
   const mod = useModule(semesterId, moduleId);
   const exam = useExam(semesterId, moduleId, examId);
   const pool = useModuleQuestions(semesterId, moduleId);
+  const qcmStatus = useModuleQcmStatus(semesterId, moduleId);
   const navigate = useNavigate();
 
   const [infoOpen, setInfoOpen] = useState(false);
@@ -210,12 +213,14 @@ function ExamEditorRoute() {
       <QuestionPicker
         open={pickerOpen}
         pool={pool}
+        status={qcmStatus}
         selectedIds={ids}
         semesterSlug={sem.slug}
         moduleSlug={mod.slug}
         onClose={() => setPickerOpen(false)}
         onConfirm={(next) => {
-          persistIds(next);
+          // Merge without duplicates, preserving existing order.
+          persistIds(Array.from(new Set([...ids, ...next])));
           setPickerOpen(false);
         }}
       />
@@ -403,7 +408,7 @@ function QuestionPicker({
       footer={
         <>
           <BtnGhost onClick={onClose}>Annuler</BtnGhost>
-          <BtnPrimary onClick={() => onConfirm(draft)}>Valider la sélection ({draft.length})</BtnPrimary>
+          <BtnPrimary onClick={() => onConfirm(draft)}>Ajouter les questions sélectionnées ({draft.length})</BtnPrimary>
         </>
       }
     >
