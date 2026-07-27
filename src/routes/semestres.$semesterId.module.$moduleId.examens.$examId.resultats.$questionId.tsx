@@ -32,7 +32,7 @@ function CorrectedQuestion() {
   const [attempt, setAttempt] = useState<ExamAttemptState | null>(null);
 
   useEffect(() => {
-    if (!exam) return;
+    if (!exam || exam.questions.length === 0) return;
     const saved = getExamAttempt(exam.id);
     if (!saved || !saved.finishedAt) {
       navigate({
@@ -47,18 +47,18 @@ function CorrectedQuestion() {
 
   if (!exam) {
     return (
-      <main className="w-full px-5 pb-24 pt-32">
-        <div className="mx-auto max-w-2xl rounded-2xl border border-glass-border bg-card/60 p-10 text-center">
-          <h1 className="text-lg font-semibold text-foreground">Examen introuvable</h1>
+      <NotFoundPanel
+        typeLabel="Examen complet"
+        action={
           <Link
             to="/semestres/$semesterId/module/$moduleId"
             params={{ semesterId, moduleId }}
-            className="mt-4 inline-block text-sm text-primary"
+            className={notFoundLinkCls}
           >
             Retour au module
           </Link>
-        </div>
-      </main>
+        }
+      />
     );
   }
   if (!attempt) return null;

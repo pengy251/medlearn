@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Clock, Image as ImageIcon } from "lucide-react";
 
+import { NotFoundPanel, notFoundLinkCls } from "@/components/NotFoundPanel";
 import { cn } from "@/lib/utils";
 import { getExamAttempt, saveExamAttempt, type ExamAttemptState } from "@/lib/exams";
 import { useStudentExam, useStudentModule, useStudentSemester } from "@/lib/student-content";
@@ -38,7 +39,7 @@ function ExamPage() {
 
   // Load or create attempt
   useEffect(() => {
-    if (!exam) return;
+    if (!exam || exam.questions.length === 0) return;
     const saved = getExamAttempt(exam.id);
     if (saved && saved.finishedAt) {
       navigate({
@@ -88,18 +89,18 @@ function ExamPage() {
 
   if (!exam) {
     return (
-      <main className="w-full px-5 pb-24 pt-32">
-        <div className="mx-auto max-w-2xl rounded-2xl border border-glass-border bg-card/60 p-10 text-center">
-          <h1 className="text-lg font-semibold text-foreground">Examen introuvable</h1>
+      <NotFoundPanel
+        typeLabel="Examen complet"
+        action={
           <Link
             to="/semestres/$semesterId/module/$moduleId"
             params={{ semesterId, moduleId }}
-            className="mt-4 inline-block text-sm text-primary"
+            className={notFoundLinkCls}
           >
             Retour au module
           </Link>
-        </div>
-      </main>
+        }
+      />
     );
   }
 
