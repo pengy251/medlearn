@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { useAdminMock } from "@/lib/admin-auth";
 import { useAuthUser } from "@/lib/auth-state";
-import { BtnPrimary, BtnGhost } from "@/components/admin/Modal";
+
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
