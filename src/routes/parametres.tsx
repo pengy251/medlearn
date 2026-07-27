@@ -63,8 +63,8 @@ function Toggle({
       >
         <span
           className={cn(
-            "absolute top-0.5 size-4.5 rounded-full bg-background transition-all",
-            checked ? "left-[1.4rem]" : "left-0.5",
+            "absolute top-0.5 size-5 rounded-full bg-background transition-all",
+            checked ? "left-[1.375rem]" : "left-0.5",
           )}
         />
       </button>
