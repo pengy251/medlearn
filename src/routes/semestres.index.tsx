@@ -6,7 +6,8 @@ import { SemesterCard } from "@/components/semesters/SemesterCard";
 import { UnlockedSemesterCard } from "@/components/semesters/UnlockedSemesterCard";
 import { SemesterGrid } from "@/components/semesters/SemesterGrid";
 import { LockedSemesterModal } from "@/components/semesters/LockedSemesterModal";
-import { SEMESTERS, applyUserAccess, isUnlocked, type Semester } from "@/lib/semesters";
+import { isUnlocked, type Semester } from "@/lib/semesters";
+import { useStudentSemesters } from "@/lib/student-content";
 import { useAuthUser } from "@/lib/auth-state";
 
 export const Route = createFileRoute("/semestres/")({
@@ -28,9 +29,15 @@ function SemestresPage() {
   const [selected, setSelected] = useState<Semester | null>(null);
   const { isAuthenticated } = useAuthUser();
 
+  // ONE shared hierarchy: seeded + admin-created semesters, tombstones applied.
+  const repoSemesters = useStudentSemesters();
+
   const semesters = useMemo(
-    () => (isAuthenticated ? applyUserAccess(SEMESTERS) : SEMESTERS),
-    [isAuthenticated],
+    () =>
+      isAuthenticated
+        ? repoSemesters
+        : repoSemesters.map((s) => ({ ...s, accessState: "visitor_locked" as const })),
+    [isAuthenticated, repoSemesters],
   );
   const unlocked = useMemo(
     () => semesters.filter(isUnlocked).sort((a, b) => a.order - b.order),
@@ -40,6 +47,7 @@ function SemestresPage() {
     () => semesters.filter((s) => !isUnlocked(s)).sort((a, b) => a.order - b.order),
     [semesters],
   );
+
 
   return (
     <main className="relative w-full px-5 pb-24 pt-32 sm:px-8 sm:pt-36">
