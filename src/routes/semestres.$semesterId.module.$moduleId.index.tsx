@@ -31,6 +31,8 @@ function ModulePage() {
   const { semesterId, moduleId } = Route.useParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>(null);
+  // Bumped after a QCM reset so the counters recompute from localStorage.
+  const [progressNonce, setProgressNonce] = useState(0);
 
   // ONE shared hierarchy for students and admins.
   const semester = useStudentSemester(semesterId);
@@ -178,7 +180,7 @@ function ModulePage() {
               </div>
             ) : (
               sections.map(({ submodule, courses }, i) => (
-                <Reveal key={submodule.id} delay={i * 80}>
+                <Reveal key={`${submodule.id}-${progressNonce}`} delay={i * 80}>
                   <SubmoduleSection
                     submodule={submodule}
                     courses={courses}
@@ -186,6 +188,7 @@ function ModulePage() {
                     moduleId={moduleId}
                     expandedId={expandedCourseId}
                     onToggle={onToggle}
+                    onQcmReset={() => setProgressNonce((n) => n + 1)}
                   />
                 </Reveal>
               ))

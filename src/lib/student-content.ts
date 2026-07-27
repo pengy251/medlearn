@@ -34,6 +34,7 @@ import {
 } from "./admin-tree";
 import { listExams, type TreeExam } from "./admin-exams";
 import { courseCounts, findQcmQuestion } from "./course-repository";
+import { countAnsweredForCourse } from "./qcm";
 import { getExam as getMockExam, type Exam } from "./exams";
 import { MODULES_BY_SEMESTER, type Module } from "./modules";
 import { COURSES_BY_SUBMODULE, type Course, type Submodule } from "./courses";
