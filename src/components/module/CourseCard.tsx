@@ -114,6 +114,7 @@ export function CourseCard({
         semesterId={semesterId}
         moduleId={moduleId}
         expanded={expanded}
+        onQcmReset={onQcmReset}
       />
     </article>
   );
@@ -124,11 +125,13 @@ function ExpandedCourseHub({
   semesterId,
   moduleId,
   expanded,
+  onQcmReset,
 }: {
   course: Course;
   semesterId: string;
   moduleId: string;
   expanded: boolean;
+  onQcmReset?: () => void;
 }) {
   const [resetOpen, setResetOpen] = useState(false);
 
