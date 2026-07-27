@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type SemesterPlan = "none" | "qcm_only" | "full";
 export type AccessState = "locked" | "unlocked";
@@ -246,18 +246,20 @@ export function logActivation(entry: Omit<ActivationLogEntry, "id" | "timestamp"
 }
 
 export function useAdminData<T>(read: () => T): T {
-  const [state, setState] = useState<T>(read);
-  const refresh = useCallback(() => setState(read()), [read]);
+  // `read` is usually an inline arrow: keep it in a ref so the effect stays stable.
+  const readRef = useRef(read);
+  readRef.current = read;
+  const [state, setState] = useState<T>(() => readRef.current());
   useEffect(() => {
-    refresh();
-    const on = () => refresh();
+    const on = () => setState(readRef.current());
+    on();
     window.addEventListener(EVENT, on);
     window.addEventListener("storage", on);
     return () => {
       window.removeEventListener(EVENT, on);
       window.removeEventListener("storage", on);
     };
-  }, [refresh]);
+  }, []);
   return state;
 }
 

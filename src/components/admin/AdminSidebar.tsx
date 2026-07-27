@@ -17,8 +17,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { useAuthUser } from "@/lib/auth-state";
-import { setAdminMock } from "@/lib/admin-auth";
+import { signOutEverywhere } from "@/lib/session";
 
 type Item = { to: string; label: string; icon: typeof LayoutDashboard; exact?: boolean };
 
@@ -75,7 +74,6 @@ function Section({ title, items, pathname, onNavigate }: { title: string; items:
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const { signOut } = useAuthUser();
 
   return (
     <div className="flex h-full flex-col">
@@ -97,8 +95,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
         <button
           type="button"
           onClick={() => {
-            setAdminMock(false);
-            signOut();
+            signOutEverywhere();
             onNavigate?.();
             navigate({ to: "/", replace: true });
           }}

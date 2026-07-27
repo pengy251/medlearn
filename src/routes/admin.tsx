@@ -1,10 +1,11 @@
-import { Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { toast } from "sonner";
 
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { useAdminMock } from "@/lib/admin-auth";
 import { useAuthUser } from "@/lib/auth-state";
-import { BtnPrimary, BtnGhost } from "@/components/admin/Modal";
+
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -21,35 +22,42 @@ function AdminLayout() {
   const { user, ready: authReady } = useAuthUser();
   const { isAdmin, ready, setAdmin } = useAdminMock();
   const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.href });
 
   useEffect(() => {
-    if (!authReady) return;
-    if (!user) navigate({ to: "/connexion", replace: true });
-  }, [authReady, user, navigate]);
+    if (!authReady || !ready) return;
+    if (!user) {
+      // Preserve the intended destination so it can be restored after sign-in.
+      navigate({ to: "/connexion", search: { redirect: pathname }, replace: true });
+      return;
+    }
+    if (!isAdmin) {
+      toast.error("Accès administrateur requis", {
+        description: "Cet espace est réservé aux administrateurs MedLearn.",
+        action: {
+          label: "Activer le mode admin (démo)",
+          onClick: () => {
+            setAdmin(true);
+            navigate({ to: "/admin", replace: true });
+          },
+        },
+      });
+      navigate({ to: "/dashboard", replace: true });
+    }
+  }, [authReady, ready, user, isAdmin, navigate, pathname, setAdmin]);
 
-  if (!authReady || !ready) return null;
-  if (!user) return null;
-
-  if (!isAdmin) {
+  if (!authReady || !ready || !user || !isAdmin) {
+    // Never render an empty protected page while the redirect resolves.
     return (
-      <main className="min-h-[70vh] px-5 pb-16 pt-24 sm:px-8">
-        <div className="mx-auto max-w-lg rounded-2xl border border-glass-border bg-glass p-8 text-center backdrop-blur-md">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-primary">Accès restreint</p>
-          <h1 className="mt-3 text-2xl font-semibold">Accès non autorisé</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Cet espace est réservé aux administrateurs MedLearn. Si vous pensez qu'il s'agit d'une erreur, contactez l'équipe.
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <BtnGhost onClick={() => navigate({ to: "/" })}>Retour à l'accueil</BtnGhost>
-            <BtnPrimary onClick={() => setAdmin(true)}>Activer le mode admin (démo)</BtnPrimary>
-          </div>
-          <p className="mt-4 text-[0.7rem] text-muted-foreground">
-            Le rôle admin sera géré côté serveur ultérieurement. Cette bascule est une simulation locale.
-          </p>
+      <main className="flex min-h-[70vh] items-center justify-center px-5 pb-16 pt-24 sm:px-8">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <span className="size-6 animate-spin rounded-full border-2 border-primary/30 border-t-primary" aria-hidden />
+          <p className="text-sm text-muted-foreground">Vérification de l'accès administrateur…</p>
         </div>
       </main>
     );
   }
+
 
   return (
     <main className="relative px-5 pb-16 pt-20 sm:px-8 sm:pt-24">

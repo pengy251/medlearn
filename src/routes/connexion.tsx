@@ -5,6 +5,9 @@ import { Logo } from "@/components/Logo";
 import { setAuthUser } from "@/lib/auth-state";
 
 export const Route = createFileRoute("/connexion")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Se connecter — MedLearn" },
@@ -19,10 +22,12 @@ export const Route = createFileRoute("/connexion")({
 
 function LoginPage() {
   const navigate = useNavigate();
+  const { redirect } = Route.useSearch();
 
   const onGoogle = () => {
     setAuthUser({ username: "Étudiant MedLearn" });
-    navigate({ to: "/" });
+    if (redirect) navigate({ to: redirect, replace: true });
+    else navigate({ to: "/" });
   };
 
   return (

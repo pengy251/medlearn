@@ -36,12 +36,22 @@ function readStored(): Partial<Profile> {
   }
 }
 
+export function slugifyEmailLocal(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // keep accented letters (é → e) instead of dropping them
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.|\.$/g, "");
+}
+
 export function buildProfile(user: AuthUser | null): Profile {
   const stored = readStored();
   const username = stored.username ?? user?.username ?? "Étudiant MedLearn";
-  const email =
-    stored.email ??
-    `${username.toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "")}@gmail.com`;
+  const fallbackEmail = `${slugifyEmailLocal(username)}@gmail.com`;
+  // Repair the legacy mock email that dropped the leading accented character.
+  const storedEmail = stored.email === "tudiant.medlearn@gmail.com" ? undefined : stored.email;
+  const email = storedEmail ?? fallbackEmail;
   return {
     username,
     email,

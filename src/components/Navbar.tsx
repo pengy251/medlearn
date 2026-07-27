@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Menu, X, User, ShoppingBag, Settings, LifeBuoy, LogOut } from "lucide-react";
 
 import { Logo } from "@/components/Logo";
@@ -7,19 +7,25 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { ActionLink } from "@/components/ActionButton";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { useAuthUser } from "@/lib/auth-state";
+import { useAdminMock } from "@/lib/admin-auth";
+import { signOutEverywhere } from "@/lib/session";
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { user, isAuthenticated, ready, signOut } = useAuthUser();
-  const initial = (user?.username?.trim()?.[0] ?? "M").toUpperCase();
+  const { user, isAuthenticated, ready } = useAuthUser();
+  const { isAdmin } = useAdminMock();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const inAdmin = isAdmin && (pathname === "/admin" || pathname.startsWith("/admin/"));
+  const displayName = inAdmin ? "Administrateur MedLearn" : (user?.username ?? "MedLearn");
+  const initial = (displayName.trim()[0] ?? "M").toUpperCase();
   const navigate = useNavigate();
 
   const handleSignOut = () => {
     setMenuOpen(false);
     setOpen(false);
-    signOut();
+    signOutEverywhere();
     navigate({ to: "/", replace: true });
   };
 
@@ -84,7 +90,7 @@ export function Navbar() {
                   onClick={() => setMenuOpen((v) => !v)}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
-                  aria-label={`Compte de ${user?.username ?? "MedLearn"}`}
+                  aria-label={`Compte de ${displayName}`}
                   className="inline-flex size-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-[0_8px_28px_-12px_color-mix(in_oklab,var(--primary)_80%,transparent)] transition-transform hover:scale-105"
                 >
                   {initial}
@@ -95,10 +101,15 @@ export function Navbar() {
                     className="absolute right-0 top-[calc(100%+0.625rem)] z-[100] w-64 max-w-[calc(100vw-1.5rem)] origin-top-right rounded-2xl border border-glass-border bg-background/95 p-1.5 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)] backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-200"
                   >
                     <div className="px-3 pb-2 pt-2">
-                      <p className="truncate text-sm font-medium text-foreground">
-                        {user?.username ?? "MedLearn"}
-                      </p>
-                      {user?.faculty && (
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-sm font-medium text-foreground">{displayName}</p>
+                        {inAdmin && (
+                          <span className="shrink-0 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.1em] text-primary">
+                            Admin
+                          </span>
+                        )}
+                      </div>
+                      {!inAdmin && user?.faculty && (
                         <p className="truncate text-xs text-muted-foreground">{user.faculty}</p>
                       )}
                     </div>

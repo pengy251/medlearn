@@ -1,7 +1,7 @@
 import { useMemo, useState, type ChangeEvent } from "react";
 import { Modal, BtnPrimary, BtnGhost } from "./Modal";
 import { Field, inputCls } from "./AdminUI";
-import { adminContent } from "@/lib/admin-content";
+import { adminContent, useContentSubscribe, type AdminQcmSession } from "@/lib/admin-content";
 import { SEMESTERS } from "@/lib/semesters";
 import { getModulesForSemester } from "@/lib/modules";
 import { getSubmodulesForModule, getCoursesForSubmodule } from "@/lib/courses";
@@ -446,43 +446,60 @@ export function AddVideoButton({ courseId }: { courseId: string }) {
 }
 
 // --------- QCM Session ---------
-export function AddQcmSessionButton({ courseId }: { courseId: string }) {
-  const { open, setOpen } = useOpenState();
+function QcmSessionModal({
+  open,
+  courseId,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  courseId: string;
+  onClose: () => void;
+  onCreated?: (sessionId: string) => void;
+}) {
   const [type, setType] = useState<"Normal" | "Rattrapage">("Normal");
   const [year, setYear] = useState(new Date().getFullYear());
   const label = `${type} ${year}`;
   return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Ajouter une session QCM"
+      footer={
+        <>
+          <BtnGhost onClick={onClose}>Annuler</BtnGhost>
+          <BtnPrimary
+            onClick={() => {
+              const newId = adminContent.qcmSessions.add({ courseId, type, year, label });
+              onCreated?.(newId);
+              onClose();
+            }}
+          >
+            Enregistrer
+          </BtnPrimary>
+        </>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Type">
+          <select className={inputCls} value={type} onChange={(e) => setType(e.target.value as "Normal" | "Rattrapage")}>
+            <option>Normal</option>
+            <option>Rattrapage</option>
+          </select>
+        </Field>
+        <Field label="Année"><input type="number" className={inputCls} value={year} onChange={(e) => setYear(Number(e.target.value))} /></Field>
+        <Field label="Libellé (auto)"><input className={inputCls} value={label} readOnly /></Field>
+      </div>
+    </Modal>
+  );
+}
+
+export function AddQcmSessionButton({ courseId }: { courseId: string }) {
+  const { open, setOpen } = useOpenState();
+  return (
     <>
       <BtnPrimary onClick={() => setOpen(true)}>+ Ajouter une session QCM</BtnPrimary>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Ajouter une session QCM"
-        footer={
-          <>
-            <BtnGhost onClick={() => setOpen(false)}>Annuler</BtnGhost>
-            <BtnPrimary
-              onClick={() => {
-                adminContent.qcmSessions.add({ courseId, type, year, label });
-                setOpen(false);
-              }}
-            >
-              Enregistrer
-            </BtnPrimary>
-          </>
-        }
-      >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Type">
-            <select className={inputCls} value={type} onChange={(e) => setType(e.target.value as "Normal" | "Rattrapage")}>
-              <option>Normal</option>
-              <option>Rattrapage</option>
-            </select>
-          </Field>
-          <Field label="Année"><input type="number" className={inputCls} value={year} onChange={(e) => setYear(Number(e.target.value))} /></Field>
-          <Field label="Libellé (auto)"><input className={inputCls} value={label} readOnly /></Field>
-        </div>
-      </Modal>
+      <QcmSessionModal open={open} courseId={courseId} onClose={() => setOpen(false)} />
     </>
   );
 }
@@ -490,8 +507,10 @@ export function AddQcmSessionButton({ courseId }: { courseId: string }) {
 // --------- QCM Question ---------
 export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
   const [open, setOpen] = useState(false);
-  const sessions = adminContent.qcmSessions.list(courseId);
-  const [sessionId, setSessionId] = useState(sessions[0]?.id ?? "");
+  const [sessionModal, setSessionModal] = useState(false);
+  const sessions = useContentSubscribe<AdminQcmSession[]>(() => adminContent.qcmSessions.list(courseId));
+  const [sessionId, setSessionId] = useState("");
+  const effectiveSessionId = sessionId || sessions[0]?.id || "";
   const [originalNumber, setOriginalNumber] = useState("Q1");
   const [text, setText] = useState("");
   const [type, setType] = useState<"single" | "multiple">("single");
@@ -501,15 +520,15 @@ export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
   );
 
   const save = (thenAnother: boolean) => {
-    if (!sessionId || !text) return;
+    if (!effectiveSessionId || !text) return;
     adminContent.qcmQuestions.add({
-      sessionId,
+      sessionId: effectiveSessionId,
       originalNumber,
       text,
       type,
       propositions,
       proofSource,
-      order: adminContent.qcmQuestions.list(sessionId).length + 1,
+      order: adminContent.qcmQuestions.list(effectiveSessionId).length + 1,
       status: "draft",
     });
     if (thenAnother) {
@@ -531,17 +550,32 @@ export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
         footer={
           <>
             <BtnGhost onClick={() => setOpen(false)}>Annuler</BtnGhost>
-            <BtnPrimary onClick={() => save(false)}>Enregistrer</BtnPrimary>
-            <BtnPrimary onClick={() => save(true)}>Enregistrer et ajouter la suivante</BtnPrimary>
+            <BtnPrimary disabled={sessions.length === 0} onClick={() => save(false)}>Enregistrer</BtnPrimary>
+            <BtnPrimary disabled={sessions.length === 0} onClick={() => save(true)}>Enregistrer et ajouter la suivante</BtnPrimary>
           </>
         }
       >
+        {sessions.length === 0 && (
+          <div className="mb-4 rounded-xl border border-primary/30 bg-primary/10 p-4">
+            <p className="text-sm text-foreground">
+              Vous devez d'abord créer une session QCM avant d'ajouter des questions.
+            </p>
+            <BtnPrimary className="mt-3" onClick={() => setSessionModal(true)}>
+              + Créer une session QCM
+            </BtnPrimary>
+          </div>
+        )}
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Session">
-              <select className={inputCls} value={sessionId} onChange={(e) => setSessionId(e.target.value)}>
+              <select
+                className={inputCls}
+                value={effectiveSessionId}
+                onChange={(e) => setSessionId(e.target.value)}
+                disabled={sessions.length === 0}
+              >
+                {sessions.length === 0 && <option value="">— Aucune session —</option>}
                 {sessions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                {sessions.length === 0 && <option value="">— Aucune —</option>}
               </select>
             </Field>
             <Field label="Numéro original"><input className={inputCls} value={originalNumber} onChange={(e) => setOriginalNumber(e.target.value)} /></Field>
@@ -577,6 +611,12 @@ export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
         </div>
         <AutosaveNote />
       </Modal>
+      <QcmSessionModal
+        open={sessionModal}
+        courseId={courseId}
+        onClose={() => setSessionModal(false)}
+        onCreated={(newId) => setSessionId(newId)}
+      />
     </>
   );
 }
