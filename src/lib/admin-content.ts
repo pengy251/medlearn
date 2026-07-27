@@ -56,6 +56,32 @@ export type AdminExam = {
   createdAt?: string;
   updatedAt?: string;
 };
+/**
+ * Question created directly inside a full exam ("examen complet").
+ * It belongs only to its exam and never joins the course QCM bank.
+ */
+export type AdminExamQuestion = {
+  id: string;
+  scope: "exam_only";
+  examId: string;
+  semesterId?: string;
+  moduleId?: string;
+  courseId: null;
+  sessionId: null;
+  originalNumber: string;
+  text: string;
+  type: "single" | "multiple";
+  propositions: { key: string; text: string; correct: boolean }[];
+  correctAnswers: string[];
+  image?: string | null;
+  explanation?: string;
+  proofSource?: string;
+  proofImage?: string;
+  order: number;
+  status: ContentStatus;
+  createdAt?: string;
+  updatedAt?: string;
+};
 export type AdminEbook = { id: string; title: string; category: string; pdfName: string; pages: number; description: string; status: ContentStatus };
 export type AdminFormationChapter = { id: string; title: string; items: { id: string; kind: "video" | "pdf"; title: string; url?: string }[] };
 export type AdminFormation = { id: string; title: string; description: string; thumbnail?: string; chapters: AdminFormationChapter[]; status: ContentStatus };
