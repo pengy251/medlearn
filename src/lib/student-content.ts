@@ -125,8 +125,9 @@ export function toStudentCourse(item: TreeCourse): Course {
     flashcardsCount: counts.flashcards || null,
     videosCount: counts.videos || null,
     qcmTotal: counts.qcmQuestions || null,
+    // Answered count is the REAL local progress, so resets are visible at once.
     qcmAnswered: counts.qcmQuestions
-      ? Math.min(mock?.qcmAnswered ?? 0, counts.qcmQuestions)
+      ? Math.min(countAnsweredForCourse(item.id), counts.qcmQuestions)
       : null,
     order: item.order,
   };
