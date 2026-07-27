@@ -204,36 +204,80 @@ function ExamEditorRoute() {
         </Card>
       ) : (
         <ol className="flex flex-col gap-2">
-          {selected.map((q, i) => (
-            <li key={q.id}>
-              <Card className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">
-                    <span className="mr-2 text-muted-foreground">{i + 1}.</span>
-                    {q.originalNumber} — {q.text.length > 110 ? `${q.text.slice(0, 110)}…` : q.text}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {q.submoduleTitle} · {q.courseTitle} · {q.sessionLabel} ·{" "}
-                    {q.type === "single" ? "Réponse unique" : "Réponses multiples"}
-                    {q.images.length > 0 ? " · Image" : ""}
-                  </p>
-                </div>
-                {editable && (
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <SmallBtn onClick={() => move(i, -1)} label="Monter">↑</SmallBtn>
-                    <SmallBtn onClick={() => move(i, 1)} label="Descendre">↓</SmallBtn>
-                    <button
-                      type="button"
-                      onClick={() => persistIds(ids.filter((id) => id !== q.id))}
-                      className="rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-destructive hover:bg-destructive/20"
-                    >
-                      Retirer
-                    </button>
+          {selected.map((q, i) => {
+            const own = examOnlyById.get(q.id) ?? null;
+            return (
+              <li key={q.id}>
+                <Card className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={own ? "info" : "neutral"}>
+                        {own ? "Question propre à l'examen" : "Cours"}
+                      </Badge>
+                      {own && (
+                        <Badge tone={own.status === "published" ? "success" : "warn"}>
+                          {own.status === "published" ? "Publiée" : "Brouillon"}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="mt-2 text-sm font-medium">
+                      <span className="mr-2 text-muted-foreground">{i + 1}.</span>
+                      {q.originalNumber} — {q.text.length > 110 ? `${q.text.slice(0, 110)}…` : q.text}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {own
+                        ? "Créée directement dans cet examen"
+                        : `${q.submoduleTitle} · ${q.courseTitle} · ${q.sessionLabel}`}{" "}
+                      · {q.type === "single" ? "Réponse unique" : "Réponses multiples"}
+                      {q.images.length > 0 ? " · Image" : ""}
+                    </p>
                   </div>
-                )}
-              </Card>
-            </li>
-          ))}
+                  {editable && (
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <SmallBtn onClick={() => move(i, -1)} label="Monter">↑</SmallBtn>
+                      <SmallBtn onClick={() => move(i, 1)} label="Descendre">↓</SmallBtn>
+                      {own ? (
+                        <>
+                          <TextBtn onClick={() => { setEditing(own); setFormOpen(true); }}>Modifier</TextBtn>
+                          <TextBtn
+                            onClick={() => {
+                              const copy = duplicateExamQuestion(own.id);
+                              if (copy) persistIds([...ids, copy.id]);
+                            }}
+                          >
+                            Dupliquer
+                          </TextBtn>
+                          <TextBtn onClick={() => setAddToCourse(own)}>Ajouter aussi à un cours</TextBtn>
+                          <DangerBtn onClick={() => persistIds(ids.filter((id) => id !== q.id))}>
+                            Retirer de l'examen
+                          </DangerBtn>
+                          <DangerBtn onClick={() => setConfirmDeleteQ(own)}>Supprimer définitivement</DangerBtn>
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId"
+                            params={{
+                              semesterId: sem.slug,
+                              moduleId: mod.slug,
+                              submoduleId: q.submoduleId,
+                              courseId: q.courseId,
+                            }}
+                            className="rounded-full border border-glass-border bg-glass px-2.5 py-1 text-muted-foreground hover:border-primary/50 hover:text-primary"
+                          >
+                            Modifier dans le cours
+                          </Link>
+                          <DangerBtn onClick={() => persistIds(ids.filter((id) => id !== q.id))}>
+                            Retirer de l'examen
+                          </DangerBtn>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </Card>
+              </li>
+            );
+          })}
         </ol>
       )}
 
@@ -296,6 +340,30 @@ function SmallBtn({ onClick, label, children }: { onClick: () => void; label: st
       aria-label={label}
       title={label}
       className="rounded-full border border-glass-border bg-glass px-2.5 py-1 text-muted-foreground hover:border-primary/50 hover:text-primary"
+    >
+      {children}
+    </button>
+  );
+}
+
+function TextBtn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full border border-glass-border bg-glass px-2.5 py-1 text-muted-foreground hover:border-primary/50 hover:text-primary"
+    >
+      {children}
+    </button>
+  );
+}
+
+function DangerBtn({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-destructive hover:bg-destructive/20"
     >
       {children}
     </button>
