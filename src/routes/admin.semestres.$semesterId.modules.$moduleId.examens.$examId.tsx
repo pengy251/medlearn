@@ -219,8 +219,8 @@ function ExamEditorRoute() {
         moduleSlug={mod.slug}
         onClose={() => setPickerOpen(false)}
         onConfirm={(next) => {
-          // Merge without duplicates, preserving existing order.
-          persistIds(Array.from(new Set([...ids, ...next])));
+          // Dedupe defensively; the picker draft is already unique.
+          persistIds(Array.from(new Set(next)));
           setPickerOpen(false);
         }}
       />

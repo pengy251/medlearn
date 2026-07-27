@@ -24,7 +24,7 @@ function AdminLayout() {
   const { user, ready: authReady } = useAuthUser();
   const { isAdmin, ready, setAdmin } = useAdminMock();
   const navigate = useNavigate();
-  const pathname = useRouterState({ select: (s) => s.location.href });
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
     if (!authReady || !ready) return;
