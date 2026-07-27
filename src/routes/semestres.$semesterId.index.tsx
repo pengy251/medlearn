@@ -43,11 +43,15 @@ function SemesterDetailPage() {
     return (
       <NotFoundPanel
         typeLabel="Semestre"
-        parentLabel="Retour aux semestres"
-        parentTo="/semestres"
+        action={
+          <Link to="/semestres" className={notFoundLinkCls}>
+            Retour aux semestres
+          </Link>
+        }
       />
     );
   }
+
 
 
   return (
