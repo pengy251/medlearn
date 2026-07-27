@@ -22,7 +22,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminLayout() {
   const { user, ready: authReady } = useAuthUser();
-  const { isAdmin, ready, setAdmin } = useAdminMock();
+  const { isAdmin, ready } = useAdminMock();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -34,19 +34,13 @@ function AdminLayout() {
       return;
     }
     if (!isAdmin) {
+      // No self-elevation: a non-admin can never grant themselves the role.
       toast.error("Accès administrateur requis", {
         description: "Cet espace est réservé aux administrateurs MedLearn.",
-        action: {
-          label: "Activer le mode admin (démo)",
-          onClick: () => {
-            setAdmin(true);
-            navigate({ to: "/admin", replace: true });
-          },
-        },
       });
       navigate({ to: "/dashboard", replace: true });
     }
-  }, [authReady, ready, user, isAdmin, navigate, pathname, setAdmin]);
+  }, [authReady, ready, user, isAdmin, navigate, pathname]);
 
   if (!authReady || !ready || !user || !isAdmin) {
     // Never render an empty protected page while the redirect resolves.
