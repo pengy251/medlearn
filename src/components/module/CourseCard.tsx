@@ -22,7 +22,7 @@ export function CourseCard({ course, semesterId, moduleId, expanded, onToggle }:
   return (
     <article
       className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-2xl border border-glass-border bg-card transition-all duration-300",
+        "group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-glass-border bg-card transition-all duration-300",
         "hover:-translate-y-[3px] hover:border-primary/50 hover:shadow-[0_18px_50px_-28px_color-mix(in_oklab,var(--primary)_55%,transparent)]",
         completed && "border-primary/40",
         expanded &&
@@ -34,8 +34,9 @@ export function CourseCard({ course, semesterId, moduleId, expanded, onToggle }:
         onClick={onToggle}
         aria-expanded={expanded}
         aria-controls={`course-hub-${course.id}`}
-        className="flex flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full min-w-0 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
+
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary/60">
           {course.image ? (
             <img
@@ -66,10 +67,10 @@ export function CourseCard({ course, semesterId, moduleId, expanded, onToggle }:
           )}
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 p-5">
-          <h4 className="text-sm font-semibold text-foreground">{course.title}</h4>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 p-5">
+          <h4 className="break-words text-sm font-semibold text-foreground">{course.title}</h4>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <div className="h-1 w-full overflow-hidden rounded-full bg-secondary/60">
               <div
                 className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
@@ -81,13 +82,13 @@ export function CourseCard({ course, semesterId, moduleId, expanded, onToggle }:
             </span>
           </div>
 
-          <div className="mt-auto flex items-center justify-between pt-1">
-            <span className="text-xs text-muted-foreground">{statusLabel}</span>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+          <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2 pt-1">
+            <span className="min-w-0 break-words text-xs text-muted-foreground">{statusLabel}</span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
               {expanded ? "Fermer" : action}
               <ChevronDown
                 className={cn(
-                  "size-3.5 transition-transform duration-300",
+                  "size-3.5 shrink-0 transition-transform duration-300",
                   expanded && "rotate-180",
                 )}
                 aria-hidden
@@ -95,6 +96,7 @@ export function CourseCard({ course, semesterId, moduleId, expanded, onToggle }:
             </span>
           </div>
         </div>
+
       </button>
 
       <ExpandedCourseHub
