@@ -297,7 +297,10 @@ export function AddSummaryButton({ courseId }: { courseId: string }) {
 export function AddFlashcardsButton({ courseId }: { courseId: string }) {
   const { open, setOpen } = useOpenState();
   const [mode, setMode] = useState<"manual" | "bulk">("manual");
-  const [cards, setCards] = useState<{ question: string; answer: string }[]>([{ question: "", answer: "" }]);
+  const [cards, setCards] = useState<{ id: string; question: string; answer: string }[]>([
+    { id: newId(), question: "", answer: "" },
+  ]);
+
   const [csv, setCsv] = useState("");
   const parsed = useMemo(() => {
     if (mode !== "bulk") return [] as { question: string; answer: string; order: number }[];
