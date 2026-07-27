@@ -130,15 +130,16 @@ function ExpandedCourseHub({
         expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
       )}
     >
-      <div className="overflow-hidden">
+      <div className="min-w-0 overflow-hidden">
         <div
           className={cn(
-            "border-t border-glass-border/70 p-5",
+            "w-full min-w-0 border-t border-glass-border/70 p-5",
             "transition-opacity duration-500",
             expanded ? "opacity-100" : "opacity-0",
           )}
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+
             <LearningMethodButton
               to="/semestres/$semesterId/module/$moduleId/course/$courseId/resume"
               params={{ semesterId, moduleId, courseId: course.id }}
@@ -173,9 +174,10 @@ function ExpandedCourseHub({
               title="QCM"
               meta={
                 course.qcmTotal != null
-                  ? `${course.qcmAnswered ?? 0} / ${course.qcmTotal} répondus`
+                  ? `${course.qcmAnswered ?? 0} / ${course.qcmTotal} réponses`
                   : "—"
               }
+
               delay={180}
               expanded={expanded}
               trailing={
@@ -231,24 +233,25 @@ function LearningMethodButton({
   return (
     <div
       className={cn(
-        "group/lm flex items-center gap-3 rounded-xl border border-glass-border bg-background/40 p-3 transition-all duration-500",
+        "group/lm flex w-full min-w-0 max-w-full items-center gap-2 rounded-xl border border-glass-border bg-background/40 p-3 transition-all duration-500",
         expanded ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0",
       )}
       style={{ transitionDelay: expanded ? `${delay}ms` : "0ms" }}
     >
       <Link
         {...({ to, params } as any)}
-        className="flex flex-1 items-center gap-3 focus-visible:outline-none"
+        className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none"
       >
         <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-glass-border bg-card text-primary transition-colors group-hover/lm:border-primary/50">
           {icon}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium text-foreground">{title}</span>
-          <span className="truncate text-[11px] text-muted-foreground">{meta}</span>
+          <span className="break-words text-sm font-medium text-foreground">{title}</span>
+          <span className="break-words text-[11px] text-muted-foreground">{meta}</span>
         </span>
       </Link>
-      {trailing}
+      {trailing ? <div className="shrink-0">{trailing}</div> : null}
     </div>
+
   );
 }
