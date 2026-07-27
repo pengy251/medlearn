@@ -3,10 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Clock, Image as ImageIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { SEMESTERS } from "@/lib/semesters";
-import { getModulesForSemester } from "@/lib/modules";
 import { getExamAttempt, saveExamAttempt, type ExamAttemptState } from "@/lib/exams";
-import { useStudentExam } from "@/lib/student-content";
+import { useStudentExam, useStudentModule, useStudentSemester } from "@/lib/student-content";
 import type { QcmQuestion } from "@/lib/qcm";
 import { SimpleImageModal } from "@/components/exams/ExamReview";
 
@@ -26,9 +24,9 @@ function ExamPage() {
   const { semesterId, moduleId, examId } = Route.useParams();
   const navigate = useNavigate();
   const exam = useStudentExam(semesterId, moduleId, examId);
-  const semester = SEMESTERS.find((s) => s.id === semesterId);
+  const semester = useStudentSemester(semesterId);
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
-  const module = getModulesForSemester(semesterId).find((m) => m.id === moduleId);
+  const module = useStudentModule(semesterId, moduleId);
   const moduleTitle = module?.title ?? moduleId;
 
   const [attempt, setAttempt] = useState<ExamAttemptState | null>(null);

@@ -2,10 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ListChecks } from "lucide-react";
 
-import { SEMESTERS } from "@/lib/semesters";
-import { getModulesForSemester } from "@/lib/modules";
 import { getExamAttempt, type ExamAttemptState } from "@/lib/exams";
-import { useStudentExam } from "@/lib/student-content";
+import { useStudentExam, useStudentModule, useStudentSemester } from "@/lib/student-content";
 import { ReviewQuestion } from "@/components/exams/ExamReview";
 
 export const Route = createFileRoute(
@@ -26,9 +24,9 @@ function CorrectedQuestion() {
   const { semesterId, moduleId, examId, questionId } = Route.useParams();
   const navigate = useNavigate();
   const exam = useStudentExam(semesterId, moduleId, examId);
-  const semester = SEMESTERS.find((s) => s.id === semesterId);
+  const semester = useStudentSemester(semesterId);
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
-  const module = getModulesForSemester(semesterId).find((m) => m.id === moduleId);
+  const module = useStudentModule(semesterId, moduleId);
   const moduleTitle = module?.title ?? moduleId;
 
   const [attempt, setAttempt] = useState<ExamAttemptState | null>(null);
