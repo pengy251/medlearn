@@ -129,20 +129,23 @@ export const adminContent = {
 };
 
 export function useContentSubscribe<T>(read: () => T): T {
-  const [v, setV] = useState<T>(read);
-  const refresh = useCallback(() => setV(read()), [read]);
+  // `read` is usually an inline arrow: keep it in a ref so the effect stays stable.
+  const readRef = useRef(read);
+  readRef.current = read;
+  const [v, setV] = useState<T>(() => readRef.current());
   useEffect(() => {
-    refresh();
-    const on = () => refresh();
+    const on = () => setV(readRef.current());
+    on();
     window.addEventListener(EVENT, on);
     window.addEventListener("storage", on);
     return () => {
       window.removeEventListener(EVENT, on);
       window.removeEventListener("storage", on);
     };
-  }, [refresh]);
+  }, []);
   return v;
 }
+
 
 export function useAutosaveDraft(key: string, value: unknown) {
   const [savedAt, setSavedAt] = useState<number | null>(null);
