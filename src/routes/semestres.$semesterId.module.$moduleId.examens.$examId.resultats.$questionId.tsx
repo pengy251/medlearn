@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight, ListChecks } from "lucide-react";
 
 import { SEMESTERS } from "@/lib/semesters";
 import { getModulesForSemester } from "@/lib/modules";
-import { getExam, getExamAttempt, type ExamAttemptState } from "@/lib/exams";
+import { getExamAttempt, type ExamAttemptState } from "@/lib/exams";
+import { useStudentExam } from "@/lib/student-content";
 import { ReviewQuestion } from "@/components/exams/ExamReview";
 
 export const Route = createFileRoute(
@@ -24,7 +25,7 @@ export const Route = createFileRoute(
 function CorrectedQuestion() {
   const { semesterId, moduleId, examId, questionId } = Route.useParams();
   const navigate = useNavigate();
-  const exam = useMemo(() => getExam(moduleId, examId), [moduleId, examId]);
+  const exam = useStudentExam(semesterId, moduleId, examId);
   const semester = SEMESTERS.find((s) => s.id === semesterId);
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
   const module = getModulesForSemester(semesterId).find((m) => m.id === moduleId);

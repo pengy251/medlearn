@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import { SEMESTERS } from "@/lib/semesters";
 import { getModulesForSemester } from "@/lib/modules";
 import {
-  getExam,
   getExamAttempt,
   resetExamAttempt,
   saveExamAttempt,
@@ -43,7 +42,7 @@ const STATUS_STYLES: Record<QuestionStatus, string> = {
 function ResultsOverview() {
   const { semesterId, moduleId, examId } = Route.useParams();
   const navigate = useNavigate();
-  const exam = useMemo(() => getExam(moduleId, examId), [moduleId, examId]);
+  const exam = useStudentExam(semesterId, moduleId, examId);
   const semester = SEMESTERS.find((s) => s.id === semesterId);
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
   const module = getModulesForSemester(semesterId).find((m) => m.id === moduleId);
