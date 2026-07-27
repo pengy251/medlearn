@@ -10,7 +10,7 @@
  *   - keep only `status === "published"` items,
  *   - inherit the archive / delete tombstones already applied by `admin-tree`,
  *   - add the presentation fields students need (progress, access state),
- *   - default新 content to progress 0 / "not_started" so freshly created
+ *   - default new content to progress 0 / "not_started" so freshly created
  *     content never disappears just because it has no progress record.
  */
 import {
