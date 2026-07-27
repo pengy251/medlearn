@@ -13,9 +13,18 @@ type Props = {
   moduleId: string;
   expanded: boolean;
   onToggle: () => void;
+  /** Notifies the parent so QCM counters refresh after a reset. */
+  onQcmReset?: () => void;
 };
 
-export function CourseCard({ course, semesterId, moduleId, expanded, onToggle }: Props) {
+export function CourseCard({
+  course,
+  semesterId,
+  moduleId,
+  expanded,
+  onToggle,
+  onQcmReset,
+}: Props) {
   const completed = course.status === "completed" || course.progress >= 100;
   const action = completed ? "Revoir" : course.progress > 0 ? "Continuer" : "Commencer";
   const statusLabel = completed ? "Cours maîtrisé" : course.progress > 0 ? "En cours" : "Non commencé";
