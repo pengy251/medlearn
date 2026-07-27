@@ -1,3 +1,5 @@
+import { listVideos, publishedOnly } from "./course-repository";
+
 export type VideoChapter = {
   id: string;
   title: string;
@@ -16,103 +18,38 @@ export type CourseVideo = {
   order: number;
 };
 
-const SAMPLE = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
-
-export const CHAPTERS_BY_COURSE: Record<string, VideoChapter[]> = {
-  "syndrome-coronarien-aigu": [
-    { id: "introduction", title: "Introduction", order: 1 },
-    { id: "physiopathologie", title: "Physiopathologie", order: 2 },
-    { id: "diagnostic", title: "Diagnostic et traitement", order: 3 },
-  ],
-};
-
-export const VIDEOS_BY_COURSE: Record<string, CourseVideo[]> = {
-  "syndrome-coronarien-aigu": [
-    {
-      id: "v-1",
-      courseId: "syndrome-coronarien-aigu",
-      chapterId: "introduction",
-      title: "Introduction au syndrome coronarien aigu",
-      description: "Vue d'ensemble du SCA, épidémiologie et enjeux cliniques.",
-      videoUrl: SAMPLE,
-      thumbnail: null,
-      durationSeconds: 540,
-      order: 1,
-    },
-    {
-      id: "v-2",
-      courseId: "syndrome-coronarien-aigu",
-      chapterId: "introduction",
-      title: "Rappels anatomiques et vascularisation coronaire",
-      videoUrl: SAMPLE,
-      thumbnail: null,
-      durationSeconds: 720,
-      order: 2,
-    },
-    {
-      id: "v-3",
-      courseId: "syndrome-coronarien-aigu",
-      chapterId: "physiopathologie",
-      title: "Physiopathologie du syndrome coronarien aigu",
-      description: "Rupture de plaque, thrombose et ischémie myocardique.",
-      videoUrl: SAMPLE,
-      thumbnail: null,
-      durationSeconds: 1080,
-      order: 3,
-    },
-    {
-      id: "v-4",
-      courseId: "syndrome-coronarien-aigu",
-      chapterId: "physiopathologie",
-      title: "Cascade ischémique et nécrose myocardique",
-      videoUrl: SAMPLE,
-      thumbnail: null,
-      durationSeconds: 660,
-      order: 4,
-    },
-    {
-      id: "v-5",
-      courseId: "syndrome-coronarien-aigu",
-      chapterId: "physiopathologie",
-      title: "Facteurs de risque et prévention",
-      videoUrl: SAMPLE,
-      thumbnail: null,
-      durationSeconds: 480,
-      order: 5,
-    },
-    {
-      id: "v-6",
-      courseId: "syndrome-coronarien-aigu",
-      chapterId: "diagnostic",
-      title: "Diagnostic clinique et ECG",
-      description: "Lecture systématique de l'ECG dans le SCA.",
-      videoUrl: SAMPLE,
-      thumbnail: null,
-      durationSeconds: 900,
-      order: 6,
-    },
-    {
-      id: "v-7",
-      courseId: "syndrome-coronarien-aigu",
-      chapterId: "diagnostic",
-      title: "Prise en charge thérapeutique",
-      description: "Reperfusion, antiagrégants et suivi post-SCA.",
-      videoUrl: SAMPLE,
-      thumbnail: null,
-      durationSeconds: 1200,
-      order: 7,
-    },
-  ],
-};
-
+/** Reads the SHARED course repository (seeded demo + local + overrides). */
 export function getVideosForCourse(courseId: string): CourseVideo[] {
-  const list = VIDEOS_BY_COURSE[courseId] ?? [];
-  return list.slice().sort((a, b) => a.order - b.order);
+  return publishedOnly(listVideos(courseId)).map((v) => ({
+    id: v.id,
+    courseId: v.courseId,
+    chapterId: v.chapter ? slugifyChapter(v.chapter) : null,
+    title: v.title,
+    description: v.description,
+    videoUrl: v.videoUrl,
+    thumbnail: v.thumbnail,
+    durationSeconds: v.durationSeconds,
+    order: v.order,
+  }));
+}
+
+function slugifyChapter(title: string): string {
+  return title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 export function getChaptersForCourse(courseId: string): VideoChapter[] {
-  const list = CHAPTERS_BY_COURSE[courseId] ?? [];
-  return list.slice().sort((a, b) => a.order - b.order);
+  const seen = new Map<string, VideoChapter>();
+  for (const v of publishedOnly(listVideos(courseId))) {
+    if (!v.chapter) continue;
+    const id = slugifyChapter(v.chapter);
+    if (!seen.has(id)) seen.set(id, { id, title: v.chapter, order: seen.size + 1 });
+  }
+  return Array.from(seen.values());
 }
 
 const WATCHED_KEY = "medlearn:videos-watched";
