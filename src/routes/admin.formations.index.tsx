@@ -6,7 +6,7 @@ import { FORMATIONS } from "@/lib/formations";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
-export const Route = createFileRoute("/admin/contenu/formations")({
+export const Route = createFileRoute("/admin/formations")({
   component: FormationsAdmin,
 });
 
@@ -35,7 +35,7 @@ function FormationsAdmin() {
           </Card>
         ))}
         {custom.map((f) => (
-          <Link key={f.id} to="/admin/contenu/formations/$formationId" params={{ formationId: f.id }}>
+          <Link key={f.id} to="/admin/formations/$formationId" params={{ formationId: f.id }}>
             <Card className="transition hover:border-primary/50">
               <div className="flex items-center justify-between">
                 <p className="font-medium">{f.title}</p>

@@ -14,12 +14,12 @@ import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
 export const Route = createFileRoute(
-  "/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId",
+  "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId",
 )({ component: CourseView });
 
 function CourseView() {
   const { semesterId, moduleId, submoduleId, courseId } = useParams({
-    from: "/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId",
+    from: "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId",
   });
   const course = getCourseById(courseId);
   const summaries = useContentSubscribe(() => adminContent.summaries.list(courseId));
@@ -31,7 +31,7 @@ function CourseView() {
     <div className="min-w-0">
       <div className="mb-3 text-xs text-muted-foreground">
         <Link
-          to="/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId"
+          to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId"
           params={{ semesterId, moduleId, submoduleId }}
           className="hover:text-primary"
         >

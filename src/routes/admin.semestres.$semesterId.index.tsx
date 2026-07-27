@@ -7,12 +7,12 @@ import { getModulesForSemester } from "@/lib/modules";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
-export const Route = createFileRoute("/admin/contenu/semestres/$semesterId")({
+export const Route = createFileRoute("/admin/semestres/$semesterId")({
   component: SemesterView,
 });
 
 function SemesterView() {
-  const { semesterId } = useParams({ from: "/admin/contenu/semestres/$semesterId" });
+  const { semesterId } = useParams({ from: "/admin/semestres/$semesterId" });
   const sem = SEMESTERS.find((s) => s.id === semesterId);
   const seeded = getModulesForSemester(semesterId);
   const custom = useContentSubscribe(() => adminContent.modules.list(semesterId));
@@ -22,7 +22,7 @@ function SemesterView() {
       <div className="mb-3 text-xs text-muted-foreground">
         <Link to="/admin/contenu" className="hover:text-primary">Contenu</Link>
         <span className="mx-1">/</span>
-        <Link to="/admin/contenu/semestres" className="hover:text-primary">Semestres</Link>
+        <Link to="/admin/semestres" className="hover:text-primary">Semestres</Link>
         <span className="mx-1">/</span>
         <span>{sem?.name ?? semesterId}</span>
       </div>
@@ -36,7 +36,7 @@ function SemesterView() {
         {seeded.map((m) => (
           <Link
             key={m.id}
-            to="/admin/contenu/semestres/$semesterId/module/$moduleId"
+            to="/admin/semestres/$semesterId/modules/$moduleId"
             params={{ semesterId, moduleId: m.id }}
           >
             <Card className="transition hover:border-primary/50">

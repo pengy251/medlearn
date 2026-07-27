@@ -402,18 +402,18 @@ export interface FileRoutesByFullPath {
   '/ebooks/': typeof EbooksIndexRoute
   '/formations/': typeof FormationsIndexRoute
   '/semestres/': typeof SemestresIndexRoute
-  '/admin/contenu/ebooks': typeof AdminContenuEbooksRoute
-  '/admin/contenu/formations': typeof AdminContenuFormationsRouteWithChildren
-  '/admin/contenu/semestres': typeof AdminContenuSemestresRouteWithChildren
+  '/admin/ebooks': typeof AdminContenuEbooksRoute
+  '/admin/formations': typeof AdminContenuFormationsRouteWithChildren
+  '/admin/semestres': typeof AdminContenuSemestresRouteWithChildren
   '/admin/utilisateurs/$userId': typeof AdminUtilisateursUserIdRoute
   '/admin/contenu/': typeof AdminContenuIndexRoute
   '/admin/utilisateurs/': typeof AdminUtilisateursIndexRoute
   '/semestres/$semesterId/': typeof SemestresSemesterIdIndexRoute
-  '/admin/contenu/formations/$formationId': typeof AdminContenuFormationsFormationIdRoute
-  '/admin/contenu/semestres/$semesterId': typeof AdminContenuSemestresSemesterIdRouteWithChildren
+  '/admin/formations/$formationId': typeof AdminContenuFormationsFormationIdRoute
+  '/admin/semestres/$semesterId': typeof AdminContenuSemestresSemesterIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId': typeof SemestresSemesterIdModuleModuleIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/': typeof SemestresSemesterIdModuleModuleIdIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdRouteWithChildren
+  '/admin/semestres/$semesterId/modules/$moduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/examens/$examId': typeof SemestresSemesterIdModuleModuleIdExamensExamIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/course/$courseId/flashcards': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdFlashcardsRoute
   '/semestres/$semesterId/module/$moduleId/course/$courseId/qcm': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdQcmRoute
@@ -421,10 +421,10 @@ export interface FileRoutesByFullPath {
   '/semestres/$semesterId/module/$moduleId/course/$courseId/videos': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdVideosRoute
   '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats': typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/examens/$examId/': typeof SemestresSemesterIdModuleModuleIdExamensExamIdIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdRouteWithChildren
+  '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/$questionId': typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsQuestionIdRoute
   '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/': typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdCoursCourseIdRoute
+  '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdCoursCourseIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -451,26 +451,26 @@ export interface FileRoutesByTo {
   '/ebooks': typeof EbooksIndexRoute
   '/formations': typeof FormationsIndexRoute
   '/semestres': typeof SemestresIndexRoute
-  '/admin/contenu/ebooks': typeof AdminContenuEbooksRoute
-  '/admin/contenu/formations': typeof AdminContenuFormationsRouteWithChildren
-  '/admin/contenu/semestres': typeof AdminContenuSemestresRouteWithChildren
+  '/admin/ebooks': typeof AdminContenuEbooksRoute
+  '/admin/formations': typeof AdminContenuFormationsRouteWithChildren
+  '/admin/semestres': typeof AdminContenuSemestresRouteWithChildren
   '/admin/utilisateurs/$userId': typeof AdminUtilisateursUserIdRoute
   '/admin/contenu': typeof AdminContenuIndexRoute
   '/admin/utilisateurs': typeof AdminUtilisateursIndexRoute
   '/semestres/$semesterId': typeof SemestresSemesterIdIndexRoute
-  '/admin/contenu/formations/$formationId': typeof AdminContenuFormationsFormationIdRoute
-  '/admin/contenu/semestres/$semesterId': typeof AdminContenuSemestresSemesterIdRouteWithChildren
+  '/admin/formations/$formationId': typeof AdminContenuFormationsFormationIdRoute
+  '/admin/semestres/$semesterId': typeof AdminContenuSemestresSemesterIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId': typeof SemestresSemesterIdModuleModuleIdIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdRouteWithChildren
+  '/admin/semestres/$semesterId/modules/$moduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/course/$courseId/flashcards': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdFlashcardsRoute
   '/semestres/$semesterId/module/$moduleId/course/$courseId/qcm': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdQcmRoute
   '/semestres/$semesterId/module/$moduleId/course/$courseId/resume': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdResumeRoute
   '/semestres/$semesterId/module/$moduleId/course/$courseId/videos': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdVideosRoute
   '/semestres/$semesterId/module/$moduleId/examens/$examId': typeof SemestresSemesterIdModuleModuleIdExamensExamIdIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdRouteWithChildren
+  '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/$questionId': typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsQuestionIdRoute
   '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats': typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdCoursCourseIdRoute
+  '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdCoursCourseIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -506,18 +506,18 @@ export interface FileRoutesById {
   '/ebooks/': typeof EbooksIndexRoute
   '/formations/': typeof FormationsIndexRoute
   '/semestres/': typeof SemestresIndexRoute
-  '/admin/contenu/ebooks': typeof AdminContenuEbooksRoute
-  '/admin/contenu/formations': typeof AdminContenuFormationsRouteWithChildren
-  '/admin/contenu/semestres': typeof AdminContenuSemestresRouteWithChildren
+  '/admin/ebooks': typeof AdminContenuEbooksRoute
+  '/admin/formations': typeof AdminContenuFormationsRouteWithChildren
+  '/admin/semestres': typeof AdminContenuSemestresRouteWithChildren
   '/admin/utilisateurs/$userId': typeof AdminUtilisateursUserIdRoute
   '/admin/contenu/': typeof AdminContenuIndexRoute
   '/admin/utilisateurs/': typeof AdminUtilisateursIndexRoute
   '/semestres/$semesterId/': typeof SemestresSemesterIdIndexRoute
-  '/admin/contenu/formations/$formationId': typeof AdminContenuFormationsFormationIdRoute
-  '/admin/contenu/semestres/$semesterId': typeof AdminContenuSemestresSemesterIdRouteWithChildren
+  '/admin/formations/$formationId': typeof AdminContenuFormationsFormationIdRoute
+  '/admin/semestres/$semesterId': typeof AdminContenuSemestresSemesterIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId': typeof SemestresSemesterIdModuleModuleIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/': typeof SemestresSemesterIdModuleModuleIdIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdRouteWithChildren
+  '/admin/semestres/$semesterId/modules/$moduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/examens/$examId': typeof SemestresSemesterIdModuleModuleIdExamensExamIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/course/$courseId/flashcards': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdFlashcardsRoute
   '/semestres/$semesterId/module/$moduleId/course/$courseId/qcm': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdQcmRoute
@@ -525,10 +525,10 @@ export interface FileRoutesById {
   '/semestres/$semesterId/module/$moduleId/course/$courseId/videos': typeof SemestresSemesterIdModuleModuleIdCourseCourseIdVideosRoute
   '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats': typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/examens/$examId/': typeof SemestresSemesterIdModuleModuleIdExamensExamIdIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdRouteWithChildren
+  '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdRouteWithChildren
   '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/$questionId': typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsQuestionIdRoute
   '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/': typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsIndexRoute
-  '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdCoursCourseIdRoute
+  '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId': typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdCoursCourseIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -565,18 +565,18 @@ export interface FileRouteTypes {
     | '/ebooks/'
     | '/formations/'
     | '/semestres/'
-    | '/admin/contenu/ebooks'
-    | '/admin/contenu/formations'
-    | '/admin/contenu/semestres'
+    | '/admin/ebooks'
+    | '/admin/formations'
+    | '/admin/semestres'
     | '/admin/utilisateurs/$userId'
     | '/admin/contenu/'
     | '/admin/utilisateurs/'
     | '/semestres/$semesterId/'
-    | '/admin/contenu/formations/$formationId'
-    | '/admin/contenu/semestres/$semesterId'
+    | '/admin/formations/$formationId'
+    | '/admin/semestres/$semesterId'
     | '/semestres/$semesterId/module/$moduleId'
     | '/semestres/$semesterId/module/$moduleId/'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId'
+    | '/admin/semestres/$semesterId/modules/$moduleId'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId'
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/flashcards'
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/qcm'
@@ -584,10 +584,10 @@ export interface FileRouteTypes {
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/videos'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId'
+    | '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/$questionId'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId'
+    | '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -614,26 +614,26 @@ export interface FileRouteTypes {
     | '/ebooks'
     | '/formations'
     | '/semestres'
-    | '/admin/contenu/ebooks'
-    | '/admin/contenu/formations'
-    | '/admin/contenu/semestres'
+    | '/admin/ebooks'
+    | '/admin/formations'
+    | '/admin/semestres'
     | '/admin/utilisateurs/$userId'
     | '/admin/contenu'
     | '/admin/utilisateurs'
     | '/semestres/$semesterId'
-    | '/admin/contenu/formations/$formationId'
-    | '/admin/contenu/semestres/$semesterId'
+    | '/admin/formations/$formationId'
+    | '/admin/semestres/$semesterId'
     | '/semestres/$semesterId/module/$moduleId'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId'
+    | '/admin/semestres/$semesterId/modules/$moduleId'
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/flashcards'
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/qcm'
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/resume'
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/videos'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId'
+    | '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/$questionId'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId'
+    | '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId'
   id:
     | '__root__'
     | '/'
@@ -668,18 +668,18 @@ export interface FileRouteTypes {
     | '/ebooks/'
     | '/formations/'
     | '/semestres/'
-    | '/admin/contenu/ebooks'
-    | '/admin/contenu/formations'
-    | '/admin/contenu/semestres'
+    | '/admin/ebooks'
+    | '/admin/formations'
+    | '/admin/semestres'
     | '/admin/utilisateurs/$userId'
     | '/admin/contenu/'
     | '/admin/utilisateurs/'
     | '/semestres/$semesterId/'
-    | '/admin/contenu/formations/$formationId'
-    | '/admin/contenu/semestres/$semesterId'
+    | '/admin/formations/$formationId'
+    | '/admin/semestres/$semesterId'
     | '/semestres/$semesterId/module/$moduleId'
     | '/semestres/$semesterId/module/$moduleId/'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId'
+    | '/admin/semestres/$semesterId/modules/$moduleId'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId'
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/flashcards'
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/qcm'
@@ -687,10 +687,10 @@ export interface FileRouteTypes {
     | '/semestres/$semesterId/module/$moduleId/course/$courseId/videos'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId'
+    | '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/$questionId'
     | '/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/'
-    | '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId'
+    | '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -966,24 +966,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUtilisateursUserIdRouteImport
       parentRoute: typeof AdminUtilisateursRoute
     }
-    '/admin/contenu/semestres': {
-      id: '/admin/contenu/semestres'
+    '/admin/semestres': {
+      id: '/admin/semestres'
       path: '/semestres'
-      fullPath: '/admin/contenu/semestres'
+      fullPath: '/admin/semestres'
       preLoaderRoute: typeof AdminContenuSemestresRouteImport
       parentRoute: typeof AdminContenuRoute
     }
-    '/admin/contenu/formations': {
-      id: '/admin/contenu/formations'
+    '/admin/formations': {
+      id: '/admin/formations'
       path: '/formations'
-      fullPath: '/admin/contenu/formations'
+      fullPath: '/admin/formations'
       preLoaderRoute: typeof AdminContenuFormationsRouteImport
       parentRoute: typeof AdminContenuRoute
     }
-    '/admin/contenu/ebooks': {
-      id: '/admin/contenu/ebooks'
+    '/admin/ebooks': {
+      id: '/admin/ebooks'
       path: '/ebooks'
-      fullPath: '/admin/contenu/ebooks'
+      fullPath: '/admin/ebooks'
       preLoaderRoute: typeof AdminContenuEbooksRouteImport
       parentRoute: typeof AdminContenuRoute
     }
@@ -994,17 +994,17 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SemestresSemesterIdModuleModuleIdRouteImport
       parentRoute: typeof SemestresSemesterIdRoute
     }
-    '/admin/contenu/semestres/$semesterId': {
-      id: '/admin/contenu/semestres/$semesterId'
+    '/admin/semestres/$semesterId': {
+      id: '/admin/semestres/$semesterId'
       path: '/$semesterId'
-      fullPath: '/admin/contenu/semestres/$semesterId'
+      fullPath: '/admin/semestres/$semesterId'
       preLoaderRoute: typeof AdminContenuSemestresSemesterIdRouteImport
       parentRoute: typeof AdminContenuSemestresRoute
     }
-    '/admin/contenu/formations/$formationId': {
-      id: '/admin/contenu/formations/$formationId'
+    '/admin/formations/$formationId': {
+      id: '/admin/formations/$formationId'
       path: '/$formationId'
-      fullPath: '/admin/contenu/formations/$formationId'
+      fullPath: '/admin/formations/$formationId'
       preLoaderRoute: typeof AdminContenuFormationsFormationIdRouteImport
       parentRoute: typeof AdminContenuFormationsRoute
     }
@@ -1022,10 +1022,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SemestresSemesterIdModuleModuleIdExamensExamIdRouteImport
       parentRoute: typeof SemestresSemesterIdModuleModuleIdRoute
     }
-    '/admin/contenu/semestres/$semesterId/module/$moduleId': {
-      id: '/admin/contenu/semestres/$semesterId/module/$moduleId'
+    '/admin/semestres/$semesterId/modules/$moduleId': {
+      id: '/admin/semestres/$semesterId/modules/$moduleId'
       path: '/module/$moduleId'
-      fullPath: '/admin/contenu/semestres/$semesterId/module/$moduleId'
+      fullPath: '/admin/semestres/$semesterId/modules/$moduleId'
       preLoaderRoute: typeof AdminContenuSemestresSemesterIdModuleModuleIdRouteImport
       parentRoute: typeof AdminContenuSemestresSemesterIdRoute
     }
@@ -1085,17 +1085,17 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsQuestionIdRouteImport
       parentRoute: typeof SemestresSemesterIdModuleModuleIdExamensExamIdResultatsRoute
     }
-    '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId': {
-      id: '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId'
+    '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId': {
+      id: '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId'
       path: '/sub/$submoduleId'
-      fullPath: '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId'
+      fullPath: '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId'
       preLoaderRoute: typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdRouteImport
       parentRoute: typeof AdminContenuSemestresSemesterIdModuleModuleIdRoute
     }
-    '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId': {
-      id: '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId'
+    '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId': {
+      id: '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId'
       path: '/cours/$courseId'
-      fullPath: '/admin/contenu/semestres/$semesterId/module/$moduleId/sub/$submoduleId/cours/$courseId'
+      fullPath: '/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId'
       preLoaderRoute: typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdCoursCourseIdRouteImport
       parentRoute: typeof AdminContenuSemestresSemesterIdModuleModuleIdSubSubmoduleIdRoute
     }

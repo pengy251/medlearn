@@ -9,9 +9,9 @@ export const Route = createFileRoute("/admin/contenu/")({
 
 function ContentRoot() {
   const items = [
-    { to: "/admin/contenu/semestres", label: "Semestres", icon: Layers, desc: "S1 à S10, modules, sous-modules, cours." },
-    { to: "/admin/contenu/ebooks", label: "E-books", icon: Library, desc: "Bibliothèque MedLearn — PDF verrouillés par défaut." },
-    { to: "/admin/contenu/formations", label: "Formations", icon: GraduationCap, desc: "Vidéos et PDFs regroupés en chapitres." },
+    { to: "/admin/semestres", label: "Semestres", icon: Layers, desc: "S1 à S10, modules, sous-modules, cours." },
+    { to: "/admin/ebooks", label: "E-books", icon: Library, desc: "Bibliothèque MedLearn — PDF verrouillés par défaut." },
+    { to: "/admin/formations", label: "Formations", icon: GraduationCap, desc: "Vidéos et PDFs regroupés en chapitres." },
   ] as const;
   return (
     <div className="min-w-0">
