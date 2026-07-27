@@ -127,6 +127,13 @@ export function resetAllAnswersForCourse(courseId: string) {
   writeAnswers(map);
 }
 
+/** Real number of answered questions for a course (localStorage-backed). */
+export function countAnsweredForCourse(courseId: string): number {
+  const ids = getAllQuestionsForCourse(courseId).map((q) => q.id);
+  const map = readAnswers();
+  return ids.filter((id) => map[id]).length;
+}
+
 type CursorMap = Record<string, string>;
 
 export function getSavedQuestionId(courseId: string): string | null {

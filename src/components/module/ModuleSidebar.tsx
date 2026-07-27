@@ -3,8 +3,7 @@ import { X } from "lucide-react";
 import { useEffect } from "react";
 
 import { cn } from "@/lib/utils";
-import { getModulesForSemester } from "@/lib/modules";
-import { SEMESTERS } from "@/lib/semesters";
+import { useStudentModules, useStudentSemester } from "@/lib/student-content";
 
 type Props = {
   semesterId: string;
@@ -14,8 +13,9 @@ type Props = {
 };
 
 export function ModuleSidebar({ semesterId, activeModuleId, open, onClose }: Props) {
-  const modules = getModulesForSemester(semesterId);
-  const semester = SEMESTERS.find((s) => s.id === semesterId);
+  // Shared hierarchy repository: admin-created modules show up here too.
+  const modules = useStudentModules(semesterId);
+  const semester = useStudentSemester(semesterId);
 
   useEffect(() => {
     if (!open) return;

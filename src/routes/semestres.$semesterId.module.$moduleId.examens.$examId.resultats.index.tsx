@@ -2,11 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
 
+import { NotFoundPanel, notFoundLinkCls } from "@/components/NotFoundPanel";
 import { cn } from "@/lib/utils";
-import { SEMESTERS } from "@/lib/semesters";
-import { getModulesForSemester } from "@/lib/modules";
 import {
-  getExam,
   getExamAttempt,
   resetExamAttempt,
   saveExamAttempt,
@@ -18,6 +16,7 @@ import {
   getQuestionStatus,
   type QuestionStatus,
 } from "@/lib/exam-scoring";
+import { useStudentExam, useStudentModule, useStudentSemester } from "@/lib/student-content";
 
 export const Route = createFileRoute(
   "/semestres/$semesterId/module/$moduleId/examens/$examId/resultats/",
@@ -43,16 +42,16 @@ const STATUS_STYLES: Record<QuestionStatus, string> = {
 function ResultsOverview() {
   const { semesterId, moduleId, examId } = Route.useParams();
   const navigate = useNavigate();
-  const exam = useMemo(() => getExam(moduleId, examId), [moduleId, examId]);
-  const semester = SEMESTERS.find((s) => s.id === semesterId);
+  const exam = useStudentExam(semesterId, moduleId, examId);
+  const semester = useStudentSemester(semesterId);
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
-  const module = getModulesForSemester(semesterId).find((m) => m.id === moduleId);
+  const module = useStudentModule(semesterId, moduleId);
   const moduleTitle = module?.title ?? moduleId;
 
   const [attempt, setAttempt] = useState<ExamAttemptState | null>(null);
 
   useEffect(() => {
-    if (!exam) return;
+    if (!exam || exam.questions.length === 0) return;
     const saved = getExamAttempt(exam.id);
     if (!saved || !saved.finishedAt) {
       navigate({
@@ -67,18 +66,18 @@ function ResultsOverview() {
 
   if (!exam) {
     return (
-      <main className="w-full px-5 pb-24 pt-32">
-        <div className="mx-auto max-w-2xl rounded-2xl border border-glass-border bg-card/60 p-10 text-center">
-          <h1 className="text-lg font-semibold text-foreground">Examen introuvable</h1>
+      <NotFoundPanel
+        typeLabel="Examen complet"
+        action={
           <Link
             to="/semestres/$semesterId/module/$moduleId"
             params={{ semesterId, moduleId }}
-            className="mt-4 inline-block text-sm text-primary"
+            className={notFoundLinkCls}
           >
             Retour au module
           </Link>
-        </div>
-      </main>
+        }
+      />
     );
   }
   if (!attempt) return null;

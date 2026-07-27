@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Course } from "@/lib/courses";
 import { QcmResetModal } from "./QcmResetModal";
+import { resetAllAnswersForCourse } from "@/lib/qcm";
 
 type Props = {
   course: Course;
@@ -12,9 +13,18 @@ type Props = {
   moduleId: string;
   expanded: boolean;
   onToggle: () => void;
+  /** Notifies the parent so QCM counters refresh after a reset. */
+  onQcmReset?: () => void;
 };
 
-export function CourseCard({ course, semesterId, moduleId, expanded, onToggle }: Props) {
+export function CourseCard({
+  course,
+  semesterId,
+  moduleId,
+  expanded,
+  onToggle,
+  onQcmReset,
+}: Props) {
   const completed = course.status === "completed" || course.progress >= 100;
   const action = completed ? "Revoir" : course.progress > 0 ? "Continuer" : "Commencer";
   const statusLabel = completed ? "Cours maîtrisé" : course.progress > 0 ? "En cours" : "Non commencé";
@@ -104,6 +114,7 @@ export function CourseCard({ course, semesterId, moduleId, expanded, onToggle }:
         semesterId={semesterId}
         moduleId={moduleId}
         expanded={expanded}
+        onQcmReset={onQcmReset}
       />
     </article>
   );
@@ -114,11 +125,13 @@ function ExpandedCourseHub({
   semesterId,
   moduleId,
   expanded,
+  onQcmReset,
 }: {
   course: Course;
   semesterId: string;
   moduleId: string;
   expanded: boolean;
+  onQcmReset?: () => void;
 }) {
   const [resetOpen, setResetOpen] = useState(false);
 
@@ -205,7 +218,9 @@ function ExpandedCourseHub({
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         onConfirm={() => {
-          /* mock only */
+          // Temporary local development persistence — replace with Supabase.
+          resetAllAnswersForCourse(course.id);
+          onQcmReset?.();
         }}
       />
     </div>

@@ -6,15 +6,14 @@ import { ModuleSidebar } from "@/components/module/ModuleSidebar";
 import { ModuleProgress } from "@/components/module/ModuleProgress";
 import { SubmoduleSection } from "@/components/module/SubmoduleSection";
 import { ExamCard } from "@/components/exams/ExamCard";
+import { NotFoundPanel, notFoundLinkCls } from "@/components/NotFoundPanel";
 import { Reveal } from "@/components/Reveal";
-import { SEMESTERS } from "@/lib/semesters";
-import { getModulesForSemester } from "@/lib/modules";
 import {
-  getCoursesForSubmodule,
-  getSubmodulesForModule,
-  getModuleProgressFromSubmodules,
-} from "@/lib/courses";
-import { getExamsForModule } from "@/lib/exams";
+  useStudentExams,
+  useStudentModule,
+  useStudentSections,
+  useStudentSemester,
+} from "@/lib/student-content";
 
 export const Route = createFileRoute("/semestres/$semesterId/module/$moduleId/")({
   head: ({ params }) => ({
@@ -32,33 +31,45 @@ function ModulePage() {
   const { semesterId, moduleId } = Route.useParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [expandedCourseId, setExpandedCourseId] = useState<string | null>(null);
+  // Bumped after a QCM reset so the counters recompute from localStorage.
+  const [progressNonce, setProgressNonce] = useState(0);
 
-  const semester = SEMESTERS.find((s) => s.id === semesterId);
+  // ONE shared hierarchy for students and admins.
+  const semester = useStudentSemester(semesterId);
+  const module = useStudentModule(semesterId, moduleId);
+  const sections = useStudentSections(semesterId, moduleId);
+  const exams = useStudentExams(semesterId, moduleId);
+
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
-
-  const module = useMemo(
-    () => getModulesForSemester(semesterId).find((m) => m.id === moduleId) ?? null,
-    [semesterId, moduleId],
-  );
   const moduleTitle = module?.title ?? moduleId;
 
-  const submodules = useMemo(() => getSubmodulesForModule(moduleId), [moduleId]);
-  const exams = useMemo(() => getExamsForModule(moduleId), [moduleId]);
-  const sections = useMemo(
-    () =>
-      submodules.map((s) => ({
-        submodule: s,
-        courses: getCoursesForSubmodule(s.id),
-      })),
-    [submodules],
-  );
-
   const totalCourses = sections.reduce((sum, s) => sum + s.courses.length, 0);
-  const progress =
-    totalCourses > 0 ? getModuleProgressFromSubmodules(moduleId) : module?.progress ?? 0;
+  const progress = useMemo(() => {
+    const courses = sections.flatMap((s) => s.courses);
+    if (courses.length === 0) return module?.progress ?? 0;
+    return Math.round(courses.reduce((sum, c) => sum + c.progress, 0) / courses.length);
+  }, [sections, module]);
 
   const onToggle = (id: string) =>
     setExpandedCourseId((prev) => (prev === id ? null : id));
+
+  if (!module) {
+    return (
+      <NotFoundPanel
+        typeLabel="Module"
+        action={
+          <Link
+            to="/semestres/$semesterId"
+            params={{ semesterId }}
+            className={notFoundLinkCls}
+          >
+            Retour au semestre
+          </Link>
+        }
+      />
+    );
+  }
+
 
   return (
     <main className="relative w-full px-4 pb-24 pt-28 sm:px-6 sm:pt-32 lg:px-8">
@@ -169,7 +180,7 @@ function ModulePage() {
               </div>
             ) : (
               sections.map(({ submodule, courses }, i) => (
-                <Reveal key={submodule.id} delay={i * 80}>
+                <Reveal key={`${submodule.id}-${progressNonce}`} delay={i * 80}>
                   <SubmoduleSection
                     submodule={submodule}
                     courses={courses}
@@ -177,6 +188,7 @@ function ModulePage() {
                     moduleId={moduleId}
                     expandedId={expandedCourseId}
                     onToggle={onToggle}
+                    onQcmReset={() => setProgressNonce((n) => n + 1)}
                   />
                 </Reveal>
               ))

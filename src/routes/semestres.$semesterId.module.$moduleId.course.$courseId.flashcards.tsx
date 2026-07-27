@@ -5,10 +5,12 @@ import { useState } from "react";
 
 import { CourseSidebar } from "@/components/course/CourseSidebar";
 import { FlashcardViewer } from "@/components/course/FlashcardViewer";
-import { getCourseById } from "@/lib/courses";
 import { getFlashcardsForCourse } from "@/lib/flashcards";
-import { getModulesForSemester } from "@/lib/modules";
-import { SEMESTERS } from "@/lib/semesters";
+import {
+  findStudentCourseInModule,
+  useStudentModule,
+  useStudentSemester,
+} from "@/lib/student-content";
 
 export const Route = createFileRoute(
   "/semestres/$semesterId/module/$moduleId/course/$courseId/flashcards",
@@ -23,11 +25,12 @@ function FlashcardsRoute() {
   const { semesterId, moduleId, courseId } = Route.useParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const course = getCourseById(courseId);
+  // ONE shared hierarchy: the course must be published in this module.
+  const course = findStudentCourseInModule(semesterId, moduleId, courseId);
   const courseTitle = course?.title ?? courseId;
-  const semester = SEMESTERS.find((s) => s.id === semesterId);
+  const semester = useStudentSemester(semesterId);
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
-  const module = getModulesForSemester(semesterId).find((m) => m.id === moduleId);
+  const module = useStudentModule(semesterId, moduleId);
   const moduleTitle = module?.title ?? moduleId;
   const cards = getFlashcardsForCourse(courseId);
 

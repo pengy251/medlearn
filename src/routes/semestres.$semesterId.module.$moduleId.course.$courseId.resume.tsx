@@ -4,10 +4,12 @@ import { Menu } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { CourseSidebar } from "@/components/course/CourseSidebar";
-import { getCourseById } from "@/lib/courses";
 import { getResumeForCourse } from "@/lib/course-content";
-import { SEMESTERS } from "@/lib/semesters";
-import { getModulesForSemester } from "@/lib/modules";
+import {
+  findStudentCourseInModule,
+  useStudentModule,
+  useStudentSemester,
+} from "@/lib/student-content";
 
 const PdfViewer = lazy(() =>
   import("@/components/course/PdfViewer").then((m) => ({ default: m.PdfViewer })),
@@ -29,11 +31,12 @@ function ResumeRoute() {
   // Client-only PDF viewer (react-pdf uses browser APIs).
   useEffect(() => setMounted(true), []);
 
-  const course = getCourseById(courseId);
+  // ONE shared hierarchy: the course must be published in this module.
+  const course = findStudentCourseInModule(semesterId, moduleId, courseId);
   const courseTitle = course?.title ?? courseId;
-  const semester = SEMESTERS.find((s) => s.id === semesterId);
+  const semester = useStudentSemester(semesterId);
   const semesterName = semester?.name ?? `Semestre ${semesterId.replace(/^s/i, "")}`;
-  const module = getModulesForSemester(semesterId).find((m) => m.id === moduleId);
+  const module = useStudentModule(semesterId, moduleId);
   const moduleTitle = module?.title ?? moduleId;
   const resume = getResumeForCourse(courseId);
 

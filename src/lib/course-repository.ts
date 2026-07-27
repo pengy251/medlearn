@@ -273,6 +273,23 @@ export function listCourseQuestions(courseId: string): RepoQcmQuestion[] {
   return listQcmSessions(courseId).flatMap((s) => listQcmQuestions(s.id));
 }
 
+/**
+ * Resolve a single QCM question by stable id across the WHOLE merged
+ * repository (seeded demo + local + overrides), whatever its course.
+ * Used by full exams, which reference questions by id only.
+ */
+export function findQcmQuestion(id: string): RepoQcmQuestion | null {
+  const sessionIds = new Set<string>([
+    ...SEED_QCM_QUESTIONS.map((q) => q.sessionId),
+    ...adminContent.qcmQuestions.all().map((q) => q.sessionId),
+  ]);
+  for (const sid of sessionIds) {
+    const found = listQcmQuestions(sid).find((q) => q.id === id);
+    if (found) return found;
+  }
+  return null;
+}
+
 /** Counters computed from the merged repository — never hardcoded. */
 export function courseCounts(courseId: string) {
   const sessions = listQcmSessions(courseId);
