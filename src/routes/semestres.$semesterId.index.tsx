@@ -4,7 +4,7 @@ import { Sparkles } from "lucide-react";
 
 import { HeartbeatProgress } from "@/components/semesters/HeartbeatProgress";
 import { ModuleCard } from "@/components/semesters/ModuleCard";
-import { NotFoundPanel } from "@/components/NotFoundPanel";
+import { NotFoundPanel, notFoundLinkCls } from "@/components/NotFoundPanel";
 import { Reveal } from "@/components/Reveal";
 import { getSemesterProgress, type Module } from "@/lib/modules";
 import { useStudentModules, useStudentSemester } from "@/lib/student-content";
