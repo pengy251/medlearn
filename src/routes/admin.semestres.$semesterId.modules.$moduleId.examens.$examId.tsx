@@ -760,3 +760,377 @@ function ExamPreview({ exam, questions, onBack }: { exam: TreeExam; questions: P
     </div>
   );
 }
+
+/* --------------------- exam-only question creation form -------------------- */
+
+const LETTERS = "ABCDEFGHIJ".split("");
+
+type PropDraft = { key: string; text: string; correct: boolean };
+
+function emptyProps(): PropDraft[] {
+  return LETTERS.slice(0, 5).map((k) => ({ key: k.toLowerCase(), text: "", correct: false }));
+}
+
+function ExamQuestionFormModal({
+  open,
+  question,
+  nextOrder,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  question: AdminExamQuestion | null;
+  nextOrder: number;
+  onClose: () => void;
+  onSave: (input: ExamQuestionInput, keepOpen: boolean) => void;
+}) {
+  const [number, setNumber] = useState(question?.originalNumber ?? `Q${nextOrder}`);
+  const [text, setText] = useState(question?.text ?? "");
+  const [type, setType] = useState<"single" | "multiple">(question?.type ?? "single");
+  const [props, setProps] = useState<PropDraft[]>(
+    question ? question.propositions.map((p) => ({ ...p })) : emptyProps(),
+  );
+  const [image, setImage] = useState<string>(question?.image ?? "");
+  const [explanation, setExplanation] = useState(question?.explanation ?? "");
+  const [proofSource, setProofSource] = useState(question?.proofSource ?? "");
+  const [proofImage, setProofImage] = useState(question?.proofImage ?? "");
+  const [status, setStatus] = useState<"draft" | "published">(
+    (question?.status as "draft" | "published") ?? "draft",
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [order, setOrder] = useState(nextOrder);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (open) window.setTimeout(() => textRef.current?.focus(), 50);
+  }, [open]);
+
+  const reset = (nextNumber: number) => {
+    setNumber(`Q${nextNumber}`);
+    setText("");
+    setType("single");
+    setProps(emptyProps());
+    setImage("");
+    setExplanation("");
+    setProofSource("");
+    setProofImage("");
+    setStatus("draft");
+    setError(null);
+    textRef.current?.focus();
+  };
+
+  const build = (): ExamQuestionInput | null => {
+    const filled = props.filter((p) => p.text.trim() !== "");
+    if (!text.trim()) {
+      setError("Le texte de la question est obligatoire.");
+      return null;
+    }
+    if (filled.length < 2) {
+      setError("Deux propositions au minimum sont requises.");
+      return null;
+    }
+    const correct = filled.filter((p) => p.correct);
+    if (correct.length === 0) {
+      setError("Au moins une réponse correcte est requise.");
+      return null;
+    }
+    if (type === "single" && correct.length !== 1) {
+      setError("Une question à réponse unique doit avoir exactement une réponse correcte.");
+      return null;
+    }
+    setError(null);
+    return {
+      originalNumber: number.trim() || `Q${order}`,
+      text: text.trim(),
+      type,
+      propositions: filled.map((p) => ({ key: p.key, text: p.text.trim(), correct: p.correct })),
+      image: image.trim() || null,
+      explanation: explanation.trim() || undefined,
+      proofSource: proofSource.trim() || undefined,
+      proofImage: proofImage.trim() || undefined,
+      status,
+    };
+  };
+
+  const setProp = (key: string, patch: Partial<PropDraft>) =>
+    setProps((prev) =>
+      prev.map((p) =>
+        p.key === key
+          ? { ...p, ...patch }
+          : patch.correct && type === "single"
+            ? { ...p, correct: false }
+            : p,
+      ),
+    );
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={question ? "Modifier la question de l'examen" : "Créer une question pour cet examen"}
+      footer={
+        <>
+          <BtnGhost onClick={onClose}>Annuler</BtnGhost>
+          {!question && (
+            <BtnGhost
+              onClick={() => {
+                const input = build();
+                if (!input) return;
+                onSave(input, true);
+                const next = order + 1;
+                setOrder(next);
+                reset(next);
+              }}
+            >
+              Enregistrer et ajouter la suivante
+            </BtnGhost>
+          )}
+          <BtnPrimary
+            onClick={() => {
+              const input = build();
+              if (!input) return;
+              onSave(input, false);
+            }}
+          >
+            Enregistrer
+          </BtnPrimary>
+        </>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Numéro d'origine (optionnel)">
+          <input className={inputCls} value={number} onChange={(e) => setNumber(e.target.value)} />
+        </Field>
+        <Field label="Type">
+          <select className={inputCls} value={type} onChange={(e) => setType(e.target.value as "single" | "multiple")}>
+            <option value="single">Réponse unique</option>
+            <option value="multiple">Réponses multiples</option>
+          </select>
+        </Field>
+      </div>
+
+      <div className="mt-3">
+        <Field label="Texte de la question">
+          <textarea
+            ref={textRef}
+            rows={3}
+            className={inputCls}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Énoncé de la question"
+          />
+        </Field>
+      </div>
+
+      <div className="mt-3">
+        <Field label="Image de la question (optionnelle)">
+          <input
+            className={inputCls}
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
+            placeholder="URL ou nom du fichier"
+          />
+        </Field>
+      </div>
+
+      <p className="mt-5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Propositions</p>
+      <ul className="mt-2 flex flex-col gap-2">
+        {props.map((p) => (
+          <li key={p.key} className="flex items-center gap-2">
+            <span className="w-6 text-sm font-medium text-primary">{p.key.toUpperCase()}</span>
+            <input
+              className={inputCls}
+              value={p.text}
+              onChange={(e) => setProp(p.key, { text: e.target.value })}
+              placeholder={`Proposition ${p.key.toUpperCase()}`}
+            />
+            <label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              <input
+                type={type === "single" ? "radio" : "checkbox"}
+                name="correct-prop"
+                checked={p.correct}
+                onChange={(e) => setProp(p.key, { correct: e.target.checked })}
+              />
+              Correcte
+            </label>
+          </li>
+        ))}
+      </ul>
+      <BtnGhost
+        className="mt-2"
+        onClick={() =>
+          setProps((prev) => {
+            const letter = LETTERS[prev.length];
+            if (!letter) return prev;
+            return [...prev, { key: letter.toLowerCase(), text: "", correct: false }];
+          })
+        }
+      >
+        Ajouter une proposition
+      </BtnGhost>
+
+      <div className="mt-4 grid gap-3">
+        <Field label="Explication / correction">
+          <textarea rows={2} className={inputCls} value={explanation} onChange={(e) => setExplanation(e.target.value)} />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Source de la preuve (optionnelle)">
+            <input className={inputCls} value={proofSource} onChange={(e) => setProofSource(e.target.value)} />
+          </Field>
+          <Field label="Capture de preuve (optionnelle)">
+            <input className={inputCls} value={proofImage} onChange={(e) => setProofImage(e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Statut">
+          <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as "draft" | "published")}>
+            <option value="draft">Brouillon</option>
+            <option value="published">Publié</option>
+          </select>
+        </Field>
+      </div>
+
+      {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+    </Modal>
+  );
+}
+
+/* ----------------------- copy an exam question to a course ---------------- */
+
+function AddToCourseModal({
+  open,
+  question,
+  semesterId,
+  moduleId,
+  onClose,
+}: {
+  open: boolean;
+  question: AdminExamQuestion | null;
+  semesterId: string;
+  moduleId: string;
+  onClose: () => void;
+}) {
+  const [sub, setSub] = useState("");
+  const [course, setCourse] = useState("");
+  const [session, setSession] = useState("");
+  const [newSession, setNewSession] = useState("");
+  const [done, setDone] = useState(false);
+
+  const subs = useMemo(() => listSubmodules(semesterId, moduleId), [semesterId, moduleId]);
+  const courses = useMemo(
+    () => (sub ? listCourses(semesterId, moduleId, sub) : []),
+    [semesterId, moduleId, sub],
+  );
+  const sessions = useMemo(
+    () =>
+      course
+        ? [
+            ...getSessionsForCourse(course).map((s) => ({ id: s.id, label: s.label })),
+            ...adminContent.qcmSessions.list(course).map((s) => ({ id: s.id, label: s.label })),
+          ]
+        : [],
+    [course, open],
+  );
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Ajouter aussi à un cours"
+      footer={
+        <>
+          <BtnGhost onClick={onClose}>Annuler</BtnGhost>
+          <BtnPrimary
+            onClick={() => {
+              if (!question || !sub || !course) return;
+              let sessionId = session;
+              if (!sessionId) {
+                if (!newSession.trim()) return;
+                sessionId = adminContent.qcmSessions.add({
+                  semesterId,
+                  moduleId,
+                  submoduleId: sub,
+                  courseId: course,
+                  type: "Normal",
+                  year: new Date().getFullYear(),
+                  label: newSession.trim(),
+                });
+              }
+              copyExamQuestionToCourse(question, {
+                semesterId,
+                moduleId,
+                submoduleId: sub,
+                courseId: course,
+                sessionId,
+              });
+              setDone(true);
+              window.setTimeout(() => {
+                setDone(false);
+                onClose();
+              }, 900);
+            }}
+          >
+            Créer la copie dans le cours
+          </BtnPrimary>
+        </>
+      }
+    >
+      <p className="text-sm text-muted-foreground">
+        Une copie sera créée dans le cours choisi. La question de l'examen reste inchangée.
+      </p>
+      <div className="mt-4 grid gap-3">
+        <Field label="Sous-module">
+          <select
+            className={inputCls}
+            value={sub}
+            onChange={(e) => {
+              setSub(e.target.value);
+              setCourse("");
+              setSession("");
+            }}
+          >
+            <option value="">Choisir…</option>
+            {subs.map((s) => (
+              <option key={s.id} value={s.id}>{s.title}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Cours">
+          <select
+            className={inputCls}
+            value={course}
+            onChange={(e) => {
+              setCourse(e.target.value);
+              setSession("");
+            }}
+            disabled={!sub}
+          >
+            <option value="">Choisir…</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.title}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Session QCM">
+          <select className={inputCls} value={session} onChange={(e) => setSession(e.target.value)} disabled={!course}>
+            <option value="">Créer une nouvelle session…</option>
+            {sessions.map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+        </Field>
+        {!session && course && (
+          <Field label="Nom de la nouvelle session">
+            <input
+              className={inputCls}
+              value={newSession}
+              onChange={(e) => setNewSession(e.target.value)}
+              placeholder="Normal 2026"
+            />
+          </Field>
+        )}
+      </div>
+      {done && <p className="mt-3 text-sm text-primary">Copie créée dans le cours.</p>}
+    </Modal>
+  );
+}
