@@ -22,7 +22,22 @@ export type AdminQcmQuestion = {
   order: number;
   status: ContentStatus;
 };
-export type AdminExam = { id: string; moduleId: string; title: string; sessionType: "Normal" | "Rattrapage"; year: number; questionCount: number; timerMinutes: number; status: ContentStatus };
+export type AdminExam = {
+  id: string;
+  slug?: string;
+  semesterId?: string;
+  moduleId: string;
+  title: string;
+  sessionType: "Normal" | "Rattrapage";
+  year: number;
+  /** Legacy manual count — the real count is selectedQuestionIds.length. */
+  questionCount: number;
+  timerMinutes: number;
+  selectedQuestionIds?: string[];
+  status: ContentStatus;
+  createdAt?: string;
+  updatedAt?: string;
+};
 export type AdminEbook = { id: string; title: string; category: string; pdfName: string; pages: number; description: string; status: ContentStatus };
 export type AdminFormationChapter = { id: string; title: string; items: { id: string; kind: "video" | "pdf"; title: string; url?: string }[] };
 export type AdminFormation = { id: string; title: string; description: string; thumbnail?: string; chapters: AdminFormationChapter[]; status: ContentStatus };
@@ -130,7 +145,19 @@ export const adminContent = {
   },
   exams: {
     list: (moduleId?: string) => read<AdminExam>(KEYS.exam).filter((m) => !moduleId || m.moduleId === moduleId),
-    add: (v: Omit<AdminExam, "id">) => write(KEYS.exam, [...read<AdminExam>(KEYS.exam), { ...v, id: id("ex") }]),
+    get: (examId: string) => read<AdminExam>(KEYS.exam).find((e) => e.id === examId) ?? null,
+    add: (v: Omit<AdminExam, "id"> & { id?: string }) => {
+      const item: AdminExam = { ...v, id: v.id ?? id("ex") };
+      write(KEYS.exam, [...read<AdminExam>(KEYS.exam), item]);
+      return item;
+    },
+    update: (examId: string, patch: Partial<AdminExam>) =>
+      write(
+        KEYS.exam,
+        read<AdminExam>(KEYS.exam).map((e) =>
+          e.id === examId ? { ...e, ...patch, updatedAt: new Date().toISOString() } : e,
+        ),
+      ),
     remove: (i: string) => write(KEYS.exam, read<AdminExam>(KEYS.exam).filter((s) => s.id !== i)),
   },
   ebooks: {

@@ -15,6 +15,7 @@ import { SEMESTERS } from "@/lib/semesters";
 import { getModulesForSemester } from "@/lib/modules";
 import { getSubmodulesForModule, getCoursesForSubmodule } from "@/lib/courses";
 import { EBOOK_CATEGORIES } from "@/lib/ebooks";
+import { createExam } from "@/lib/admin-exams";
 
 let idSeq = 0;
 /** Stable per-item id so editing one row never remounts the others. */
@@ -614,14 +615,47 @@ export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
 }
 
 // --------- Exam ---------
-export function AddExamButton({ moduleId }: { moduleId: string }) {
+export function AddExamButton({
+  semesterId,
+  moduleId,
+  onCreated,
+}: {
+  semesterId: string;
+  moduleId: string;
+  onCreated?: (examSlug: string) => void;
+}) {
   const { open, setOpen } = useOpenState();
   const [title, setTitle] = useState("");
   const [sessionType, setSessionType] = useState<"Normal" | "Rattrapage">("Normal");
   const [year, setYear] = useState(new Date().getFullYear());
-  const [questionCount, setQuestionCount] = useState(60);
   const [timerMinutes, setTimerMinutes] = useState(60);
   const [status, setStatus] = useState<"draft" | "published">("draft");
+  const [error, setError] = useState("");
+
+  const save = () => {
+    if (!title.trim()) {
+      setError("Le titre est obligatoire.");
+      return;
+    }
+    if (!year || !timerMinutes) {
+      setError("L'année et la durée sont obligatoires.");
+      return;
+    }
+    const created = createExam({
+      semesterId,
+      moduleId,
+      title: title.trim(),
+      sessionType,
+      year,
+      timerMinutes,
+      status,
+    });
+    setOpen(false);
+    setTitle("");
+    setError("");
+    onCreated?.(created.slug ?? created.id);
+  };
+
   return (
     <>
       <BtnPrimary onClick={() => setOpen(true)}>+ Ajouter un examen complet</BtnPrimary>
@@ -632,15 +666,7 @@ export function AddExamButton({ moduleId }: { moduleId: string }) {
         footer={
           <>
             <BtnGhost onClick={() => setOpen(false)}>Annuler</BtnGhost>
-            <BtnPrimary
-              onClick={() => {
-                if (!title) return;
-                adminContent.exams.add({ moduleId, title, sessionType, year, questionCount, timerMinutes, status });
-                setOpen(false);
-              }}
-            >
-              Enregistrer
-            </BtnPrimary>
+            <BtnPrimary onClick={save}>Enregistrer</BtnPrimary>
           </>
         }
       >
@@ -652,7 +678,6 @@ export function AddExamButton({ moduleId }: { moduleId: string }) {
             </select>
           </Field>
           <Field label="Année"><input type="number" className={inputCls} value={year} onChange={(e) => setYear(Number(e.target.value))} /></Field>
-          <Field label="Nombre de questions"><input type="number" className={inputCls} value={questionCount} onChange={(e) => setQuestionCount(Number(e.target.value))} /></Field>
           <Field label="Durée (minutes)"><input type="number" className={inputCls} value={timerMinutes} onChange={(e) => setTimerMinutes(Number(e.target.value))} /></Field>
           <Field label="Statut">
             <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as "draft" | "published")}>
@@ -661,7 +686,10 @@ export function AddExamButton({ moduleId }: { moduleId: string }) {
             </select>
           </Field>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">La sélection et le réordonnancement des questions se feront depuis le module concerné.</p>
+        {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
+        <p className="mt-3 text-xs text-muted-foreground">
+          Le nombre de questions est calculé automatiquement depuis les questions sélectionnées dans l'éditeur d'examen.
+        </p>
       </Modal>
     </>
   );

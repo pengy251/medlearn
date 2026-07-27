@@ -1,0 +1,526 @@
+import { useMemo, useState } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+
+import { PageHeader, Card, Badge, Field, inputCls } from "@/components/admin/AdminUI";
+import { NotFoundPanel } from "@/components/admin/ContentCard";
+import { Modal, BtnPrimary, BtnGhost, BtnDanger } from "@/components/admin/Modal";
+import { useSemester, useModule } from "@/lib/admin-tree";
+import {
+  useExam,
+  useModuleQuestions,
+  updateExam,
+  duplicateExam,
+  deleteExam,
+  type PoolQuestion,
+  type TreeExam,
+} from "@/lib/admin-exams";
+
+export const Route = createFileRoute("/admin/semestres/$semesterId/modules/$moduleId/examens/$examId")({
+  component: ExamEditorRoute,
+});
+
+function ExamEditorRoute() {
+  const { semesterId, moduleId, examId } = Route.useParams();
+  const sem = useSemester(semesterId);
+  const mod = useModule(semesterId, moduleId);
+  const exam = useExam(semesterId, moduleId, examId);
+  const pool = useModuleQuestions(semesterId, moduleId);
+  const navigate = useNavigate();
+
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const byId = useMemo(() => new Map(pool.map((q) => [q.id, q])), [pool]);
+  const selected = useMemo(
+    () => (exam?.selectedQuestionIds ?? []).map((id) => byId.get(id)).filter(Boolean) as PoolQuestion[],
+    [exam, byId],
+  );
+
+  if (!sem || !mod || !exam) {
+    return (
+      <NotFoundPanel
+        title="Examen introuvable"
+        message="Cet examen n'existe pas ou n'appartient pas à ce module."
+        backTo={
+          mod && sem
+            ? "/admin/semestres/$semesterId/modules/$moduleId"
+            : sem
+              ? "/admin/semestres/$semesterId"
+              : "/admin/semestres"
+        }
+        backParams={
+          mod && sem
+            ? { semesterId: sem.slug, moduleId: mod.slug }
+            : sem
+              ? { semesterId: sem.slug }
+              : undefined
+        }
+        backLabel={mod ? "Retour au module" : "Retour aux semestres"}
+      />
+    );
+  }
+
+  const editable = exam.source === "local";
+  const ids = exam.selectedQuestionIds;
+
+  const persistIds = (next: string[]) => {
+    if (!editable) return;
+    updateExam(exam.id, { selectedQuestionIds: next, questionCount: next.length });
+  };
+
+  const move = (index: number, dir: -1 | 1) => {
+    const next = [...ids];
+    const target = index + dir;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    persistIds(next);
+  };
+
+  if (preview) {
+    return <ExamPreview exam={exam} questions={selected} onBack={() => setPreview(false)} />;
+  }
+
+  return (
+    <div className="min-w-0">
+      <div className="mb-3 text-xs text-muted-foreground">
+        <Link to="/admin/semestres" className="hover:text-primary">Semestres</Link>
+        <span className="mx-1">/</span>
+        <Link to="/admin/semestres/$semesterId" params={{ semesterId: sem.slug }} className="hover:text-primary">
+          {sem.title}
+        </Link>
+        <span className="mx-1">/</span>
+        <Link
+          to="/admin/semestres/$semesterId/modules/$moduleId"
+          params={{ semesterId: sem.slug, moduleId: mod.slug }}
+          className="hover:text-primary"
+        >
+          {mod.title}
+        </Link>
+        <span className="mx-1">/</span>
+        <span>{exam.title}</span>
+      </div>
+
+      <PageHeader
+        title={exam.title}
+        subtitle={`${exam.sessionType} ${exam.year} · ${ids.length} question${ids.length > 1 ? "s" : ""} · ${exam.timerMinutes} min`}
+        actions={
+          <>
+            <Badge tone={exam.status === "published" ? "success" : "warn"}>
+              {exam.status === "published" ? "Publié" : "Brouillon"}
+            </Badge>
+            <BtnGhost onClick={() => setPreview(true)}>Prévisualiser l'examen</BtnGhost>
+          </>
+        }
+      />
+
+      {!editable && (
+        <p className="mb-4 rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs text-muted-foreground">
+          Examen de démonstration — lecture seule.
+        </p>
+      )}
+
+      {editable && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          <BtnGhost onClick={() => setInfoOpen(true)}>Modifier les informations</BtnGhost>
+          <BtnPrimary onClick={() => setPickerOpen(true)}>Ajouter des questions</BtnPrimary>
+          <BtnGhost
+            onClick={() => {
+              updateExam(exam.id, { questionCount: ids.length });
+              setSaved(true);
+              window.setTimeout(() => setSaved(false), 2000);
+            }}
+          >
+            Enregistrer
+          </BtnGhost>
+          {exam.status === "published" ? (
+            <BtnGhost onClick={() => updateExam(exam.id, { status: "draft" })}>Repasser en brouillon</BtnGhost>
+          ) : (
+            <BtnGhost onClick={() => updateExam(exam.id, { status: "published" })}>Publier</BtnGhost>
+          )}
+          <BtnGhost
+            onClick={() => {
+              const copy = duplicateExam(exam);
+              navigate({
+                to: "/admin/semestres/$semesterId/modules/$moduleId/examens/$examId",
+                params: { semesterId: sem.slug, moduleId: mod.slug, examId: copy.slug ?? copy.id },
+              });
+            }}
+          >
+            Dupliquer l'examen
+          </BtnGhost>
+          <BtnDanger onClick={() => setDeleteOpen(true)}>Supprimer l'examen</BtnDanger>
+          {saved && <span className="self-center text-xs text-primary">Enregistré.</span>}
+        </div>
+      )}
+
+      <h2 className="mb-2 text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        Questions de l'examen ({ids.length})
+      </h2>
+
+      {selected.length === 0 ? (
+        <Card>
+          <p className="text-sm text-muted-foreground">
+            Aucune question sélectionnée pour le moment.
+          </p>
+        </Card>
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {selected.map((q, i) => (
+            <li key={q.id}>
+              <Card className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">
+                    <span className="mr-2 text-muted-foreground">{i + 1}.</span>
+                    {q.originalNumber} — {q.text.length > 110 ? `${q.text.slice(0, 110)}…` : q.text}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {q.submoduleTitle} · {q.courseTitle} · {q.sessionLabel} ·{" "}
+                    {q.type === "single" ? "Réponse unique" : "Réponses multiples"}
+                    {q.images.length > 0 ? " · Image" : ""}
+                  </p>
+                </div>
+                {editable && (
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <SmallBtn onClick={() => move(i, -1)} label="Monter">↑</SmallBtn>
+                    <SmallBtn onClick={() => move(i, 1)} label="Descendre">↓</SmallBtn>
+                    <button
+                      type="button"
+                      onClick={() => persistIds(ids.filter((id) => id !== q.id))}
+                      className="rounded-full border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-destructive hover:bg-destructive/20"
+                    >
+                      Retirer
+                    </button>
+                  </div>
+                )}
+              </Card>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <ExamInfoModal
+        open={infoOpen}
+        exam={exam}
+        onClose={() => setInfoOpen(false)}
+      />
+
+      <QuestionPicker
+        open={pickerOpen}
+        pool={pool}
+        selectedIds={ids}
+        semesterSlug={sem.slug}
+        moduleSlug={mod.slug}
+        onClose={() => setPickerOpen(false)}
+        onConfirm={(next) => {
+          persistIds(next);
+          setPickerOpen(false);
+        }}
+      />
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Supprimer cet examen ?"
+        footer={
+          <>
+            <BtnGhost onClick={() => setDeleteOpen(false)}>Annuler</BtnGhost>
+            <BtnDanger
+              onClick={() => {
+                deleteExam(exam.id);
+                setDeleteOpen(false);
+                navigate({
+                  to: "/admin/semestres/$semesterId/modules/$moduleId",
+                  params: { semesterId: sem.slug, moduleId: mod.slug },
+                });
+              }}
+            >
+              Supprimer
+            </BtnDanger>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-foreground">
+          Cette action est définitive. L'examen « {exam.title} » sera supprimé.
+        </p>
+      </Modal>
+    </div>
+  );
+}
+
+function SmallBtn({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="rounded-full border border-glass-border bg-glass px-2.5 py-1 text-muted-foreground hover:border-primary/50 hover:text-primary"
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ------------------------------- info modal ------------------------------ */
+
+function ExamInfoModal({ open, exam, onClose }: { open: boolean; exam: TreeExam; onClose: () => void }) {
+  const [title, setTitle] = useState(exam.title);
+  const [sessionType, setSessionType] = useState(exam.sessionType);
+  const [year, setYear] = useState(exam.year);
+  const [timerMinutes, setTimerMinutes] = useState(exam.timerMinutes);
+  const [status, setStatus] = useState(exam.status);
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Modifier les informations"
+      footer={
+        <>
+          <BtnGhost onClick={onClose}>Annuler</BtnGhost>
+          <BtnPrimary
+            onClick={() => {
+              if (!title.trim()) return;
+              updateExam(exam.id, { title: title.trim(), sessionType, year, timerMinutes, status });
+              onClose();
+            }}
+          >
+            Enregistrer
+          </BtnPrimary>
+        </>
+      }
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Titre"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label="Type de session">
+          <select className={inputCls} value={sessionType} onChange={(e) => setSessionType(e.target.value as "Normal" | "Rattrapage")}>
+            <option>Normal</option><option>Rattrapage</option>
+          </select>
+        </Field>
+        <Field label="Année"><input type="number" className={inputCls} value={year} onChange={(e) => setYear(Number(e.target.value))} /></Field>
+        <Field label="Durée (minutes)"><input type="number" className={inputCls} value={timerMinutes} onChange={(e) => setTimerMinutes(Number(e.target.value))} /></Field>
+        <Field label="Statut">
+          <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as "draft" | "published")}>
+            <option value="draft">Brouillon</option>
+            <option value="published">Publié</option>
+          </select>
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+/* ----------------------------- question picker ---------------------------- */
+
+function QuestionPicker({
+  open,
+  pool,
+  selectedIds,
+  semesterSlug,
+  moduleSlug,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  pool: PoolQuestion[];
+  selectedIds: string[];
+  semesterSlug: string;
+  moduleSlug: string;
+  onClose: () => void;
+  onConfirm: (ids: string[]) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [sub, setSub] = useState("all");
+  const [course, setCourse] = useState("all");
+  const [session, setSession] = useState("all");
+  const [draft, setDraft] = useState<string[]>(selectedIds);
+  const [syncKey, setSyncKey] = useState(selectedIds.join("|"));
+
+  // Re-sync the working selection whenever the persisted selection changes.
+  if (open && syncKey !== selectedIds.join("|")) {
+    setSyncKey(selectedIds.join("|"));
+    setDraft(selectedIds);
+  }
+
+  const submodules = useMemo(
+    () => Array.from(new Map(pool.map((q) => [q.submoduleId, q.submoduleTitle])).entries()),
+    [pool],
+  );
+  const courses = useMemo(
+    () =>
+      Array.from(
+        new Map(
+          pool.filter((q) => sub === "all" || q.submoduleId === sub).map((q) => [q.courseId, q.courseTitle]),
+        ).entries(),
+      ),
+    [pool, sub],
+  );
+  const sessions = useMemo(
+    () =>
+      Array.from(
+        new Map(
+          pool
+            .filter((q) => (sub === "all" || q.submoduleId === sub) && (course === "all" || q.courseId === course))
+            .map((q) => [q.sessionId, q.sessionLabel]),
+        ).entries(),
+      ),
+    [pool, sub, course],
+  );
+
+  const visible = useMemo(
+    () =>
+      pool.filter(
+        (q) =>
+          (sub === "all" || q.submoduleId === sub) &&
+          (course === "all" || q.courseId === course) &&
+          (session === "all" || q.sessionId === session) &&
+          (search.trim() === "" ||
+            q.text.toLowerCase().includes(search.toLowerCase()) ||
+            q.originalNumber.toLowerCase().includes(search.toLowerCase())),
+      ),
+    [pool, sub, course, session, search],
+  );
+
+  const toggle = (id: string) =>
+    setDraft((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Ajouter des questions"
+      size="lg"
+      footer={
+        <>
+          <BtnGhost onClick={onClose}>Annuler</BtnGhost>
+          <BtnPrimary onClick={() => onConfirm(draft)}>Valider la sélection ({draft.length})</BtnPrimary>
+        </>
+      }
+    >
+      {pool.length === 0 ? (
+        <div className="text-sm text-muted-foreground">
+          <p>Aucune question QCM disponible dans ce module.</p>
+          <Link
+            to="/admin/semestres/$semesterId/modules/$moduleId"
+            params={{ semesterId: semesterSlug, moduleId: moduleSlug }}
+            onClick={onClose}
+            className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            Aller aux cours du module
+          </Link>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Rechercher">
+              <input className={inputCls} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Texte ou numéro" />
+            </Field>
+            <Field label="Sous-module">
+              <select className={inputCls} value={sub} onChange={(e) => { setSub(e.target.value); setCourse("all"); setSession("all"); }}>
+                <option value="all">Tous</option>
+                {submodules.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+              </select>
+            </Field>
+            <Field label="Cours">
+              <select className={inputCls} value={course} onChange={(e) => { setCourse(e.target.value); setSession("all"); }}>
+                <option value="all">Tous</option>
+                {courses.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+              </select>
+            </Field>
+            <Field label="Session QCM">
+              <select className={inputCls} value={session} onChange={(e) => setSession(e.target.value)}>
+                <option value="all">Toutes</option>
+                {sessions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </Field>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2 text-xs">
+            <BtnGhost onClick={() => setDraft((prev) => Array.from(new Set([...prev, ...visible.map((q) => q.id)])))}>
+              Tout sélectionner ({visible.length})
+            </BtnGhost>
+            <BtnGhost onClick={() => setDraft((prev) => prev.filter((id) => !visible.some((q) => q.id === id)))}>
+              Retirer la sélection visible
+            </BtnGhost>
+          </div>
+
+          <ul className="mt-4 flex max-h-[45vh] flex-col gap-2 overflow-y-auto pr-1">
+            {visible.map((q) => {
+              const checked = draft.includes(q.id);
+              return (
+                <li key={q.id}>
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${
+                      checked ? "border-primary/60 bg-primary/10" : "border-glass-border bg-glass hover:border-primary/40"
+                    }`}
+                  >
+                    <input type="checkbox" checked={checked} onChange={() => toggle(q.id)} className="mt-1" />
+                    <span className="min-w-0">
+                      <span className="block font-medium">
+                        {q.originalNumber} — {q.text.length > 120 ? `${q.text.slice(0, 120)}…` : q.text}
+                      </span>
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {q.submoduleTitle} · {q.courseTitle} · {q.sessionLabel} ·{" "}
+                        {q.type === "single" ? "Réponse unique" : "Réponses multiples"}
+                        {q.images.length > 0 ? " · Image" : ""} ·{" "}
+                        {q.status === "published" ? "Publiée" : "Brouillon"}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+            {visible.length === 0 && <li className="text-sm text-muted-foreground">Aucune question ne correspond aux filtres.</li>}
+          </ul>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+/* --------------------------------- preview -------------------------------- */
+
+function ExamPreview({ exam, questions, onBack }: { exam: TreeExam; questions: PoolQuestion[]; onBack: () => void }) {
+  const [index, setIndex] = useState(0);
+  const q = questions[index];
+
+  return (
+    <div className="min-w-0">
+      <PageHeader
+        title={`Prévisualisation — ${exam.title}`}
+        subtitle={`${exam.timerMinutes} min · ${questions.length} question${questions.length > 1 ? "s" : ""}`}
+        actions={<BtnPrimary onClick={onBack}>Retour à l'éditeur</BtnPrimary>}
+      />
+      {!q ? (
+        <Card><p className="text-sm text-muted-foreground">Aucune question à prévisualiser.</p></Card>
+      ) : (
+        <Card>
+          <p className="text-xs text-muted-foreground">Question {index + 1} / {questions.length}</p>
+          <p className="mt-3 text-base">{q.text}</p>
+          {q.images.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {q.images.map((src) => (
+                <img key={src} src={src} alt="" className="max-h-48 rounded-lg border border-glass-border" />
+              ))}
+            </div>
+          )}
+          <ul className="mt-4 flex flex-col gap-2">
+            {q.propositions.map((p) => (
+              <li key={p.id} className="rounded-xl border border-glass-border bg-glass px-3 py-2 text-sm">
+                <span className="mr-2 font-medium text-primary">{p.label}</span>
+                {p.text}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex justify-between gap-2">
+            <BtnGhost onClick={() => setIndex((i) => Math.max(0, i - 1))}>Précédente</BtnGhost>
+            <BtnGhost onClick={() => setIndex((i) => Math.min(questions.length - 1, i + 1))}>Suivante</BtnGhost>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
