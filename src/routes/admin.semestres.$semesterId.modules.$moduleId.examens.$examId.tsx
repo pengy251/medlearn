@@ -802,7 +802,14 @@ function ExamQuestionFormModal({
   const textRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (open) window.setTimeout(() => textRef.current?.focus(), 50);
+    if (!open) return;
+    // Fresh creation: align the suggested number with the current exam length.
+    if (!question) {
+      setOrder(nextOrder);
+      setNumber(`Q${nextOrder}`);
+    }
+    window.setTimeout(() => textRef.current?.focus(), 50);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const reset = (nextNumber: number) => {
