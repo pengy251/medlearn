@@ -1,17 +1,18 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Layers } from "lucide-react";
 
-import { PageHeader, Card, MockNotice, Badge } from "@/components/admin/AdminUI";
+import { PageHeader, MockNotice } from "@/components/admin/AdminUI";
+import { ContentCard } from "@/components/admin/ContentCard";
 import { AddSemesterButton } from "@/components/admin/AddForms";
-import { SEMESTERS } from "@/lib/semesters";
-import { adminContent, useContentSubscribe } from "@/lib/admin-content";
+import { ItemActions } from "@/components/admin/ItemActions";
+import { adminContent } from "@/lib/admin-content";
+import { useSemesters } from "@/lib/admin-tree";
 
 export const Route = createFileRoute("/admin/semestres/")({
   component: SemestersList,
 });
 
 function SemestersList() {
-  const custom = useContentSubscribe(() => adminContent.semesters.list());
+  const semesters = useSemesters();
 
   return (
     <div className="min-w-0">
@@ -27,29 +28,21 @@ function SemestersList() {
       />
       <MockNotice />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {SEMESTERS.map((s) => (
-          <Link key={s.id} to="/admin/semestres/$semesterId" params={{ semesterId: s.id }}>
-            <Card className="transition hover:border-primary/50">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Layers className="size-5 text-primary" />
-                  <p className="font-medium">{s.name}</p>
-                </div>
-                <Badge tone="info">Placeholder</Badge>
-              </div>
-            </Card>
-          </Link>
-        ))}
-        {custom.map((s) => (
-          <Card key={s.id}>
-            <div className="flex items-center justify-between">
-              <p className="font-medium">{s.name}</p>
-              <Badge tone={s.status === "published" ? "success" : "warn"}>
-                {s.status === "published" ? "Publié" : "Brouillon"}
-              </Badge>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">{s.code} · ordre {s.order}</p>
-          </Card>
+        {semesters.map((s) => (
+          <ContentCard
+            key={s.id}
+            to="/admin/semestres/$semesterId"
+            params={{ semesterId: s.slug }}
+            title={s.title}
+            subtitle={s.source === "local" ? `${s.code ?? ""} · ordre ${s.order}` : undefined}
+            status={s.source === "local" ? s.status : undefined}
+            source={s.source}
+            actions={
+              s.source === "local" ? (
+                <ItemActions onDelete={() => adminContent.semesters.remove(s.id)} />
+              ) : undefined
+            }
+          />
         ))}
       </div>
     </div>

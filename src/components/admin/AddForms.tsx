@@ -2,6 +2,15 @@ import { useMemo, useState, type ChangeEvent } from "react";
 import { Modal, BtnPrimary, BtnGhost } from "./Modal";
 import { Field, inputCls } from "./AdminUI";
 import { adminContent, useContentSubscribe, type AdminQcmSession } from "@/lib/admin-content";
+import {
+  createSemester,
+  createModule,
+  createSubmodule,
+  createCourse,
+  findSemester,
+  findModule,
+  findSubmodule,
+} from "@/lib/admin-tree";
 import { SEMESTERS } from "@/lib/semesters";
 import { getModulesForSemester } from "@/lib/modules";
 import { getSubmodulesForModule, getCoursesForSubmodule } from "@/lib/courses";
@@ -16,6 +25,14 @@ function newId() {
 
 function AutosaveNote() {
   return <p className="text-[0.7rem] italic text-muted-foreground">Enregistré automatiquement</p>;
+}
+
+function ParentInfo({ label, value }: { label: string; value: string }) {
+  return (
+    <Field label={label}>
+      <p className={`${inputCls} !bg-transparent text-muted-foreground`}>{value}</p>
+    </Field>
+  );
 }
 
 function useOpenState() {
@@ -42,7 +59,8 @@ export function AddSemesterButton() {
             <BtnGhost onClick={() => setOpen(false)}>Annuler</BtnGhost>
             <BtnPrimary
               onClick={() => {
-                adminContent.semesters.add({ name, code, order, status, image: null });
+                if (!name.trim()) return;
+                createSemester({ name: name.trim(), code, order, status });
                 setOpen(false);
               }}
             >
@@ -74,10 +92,10 @@ export function AddSemesterButton() {
 // --------- Module ---------
 export function AddModuleButton({ semesterId }: { semesterId: string }) {
   const { open, setOpen } = useOpenState();
-  const [sid, setSid] = useState(semesterId);
   const [title, setTitle] = useState("");
   const [order, setOrder] = useState(1);
   const [status, setStatus] = useState<"draft" | "published">("draft");
+  const parent = findSemester(semesterId);
   return (
     <>
       <BtnPrimary onClick={() => setOpen(true)}>+ Ajouter un module</BtnPrimary>
@@ -91,7 +109,7 @@ export function AddModuleButton({ semesterId }: { semesterId: string }) {
             <BtnPrimary
               onClick={() => {
                 if (!title) return;
-                adminContent.modules.add({ semesterId: sid, title, order, status, image: null });
+                createModule({ semesterId, title: title.trim(), order, status });
                 setOpen(false);
               }}
             >
@@ -101,11 +119,7 @@ export function AddModuleButton({ semesterId }: { semesterId: string }) {
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Semestre">
-            <select className={inputCls} value={sid} onChange={(e) => setSid(e.target.value)}>
-              {SEMESTERS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </Field>
+          <ParentInfo label="Semestre" value={parent?.title ?? semesterId} />
           <Field label="Titre"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="Ordre"><input type="number" className={inputCls} value={order} onChange={(e) => setOrder(Number(e.target.value))} /></Field>
           <Field label="Statut">
@@ -125,13 +139,11 @@ export function AddModuleButton({ semesterId }: { semesterId: string }) {
 // --------- Submodule ---------
 export function AddSubmoduleButton({ semesterId, moduleId }: { semesterId: string; moduleId: string }) {
   const { open, setOpen } = useOpenState();
-  const [sid, setSid] = useState(semesterId);
-  const [mid, setMid] = useState(moduleId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [order, setOrder] = useState(1);
   const [status, setStatus] = useState<"draft" | "published">("draft");
-  const modules = useMemo(() => getModulesForSemester(sid), [sid]);
+  const parentModule = findModule(semesterId, moduleId);
   return (
     <>
       <BtnPrimary onClick={() => setOpen(true)}>+ Ajouter un sous-module</BtnPrimary>
@@ -145,7 +157,7 @@ export function AddSubmoduleButton({ semesterId, moduleId }: { semesterId: strin
             <BtnPrimary
               onClick={() => {
                 if (!title) return;
-                adminContent.submodules.add({ moduleId: mid, title, description, order, status });
+                createSubmodule({ semesterId, moduleId, title: title.trim(), description, order, status });
                 setOpen(false);
               }}
             >
@@ -155,17 +167,7 @@ export function AddSubmoduleButton({ semesterId, moduleId }: { semesterId: strin
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Semestre">
-            <select className={inputCls} value={sid} onChange={(e) => setSid(e.target.value)}>
-              {SEMESTERS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </Field>
-          <Field label="Module">
-            <select className={inputCls} value={mid} onChange={(e) => setMid(e.target.value)}>
-              {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
-              {modules.length === 0 && <option value="">— Aucun —</option>}
-            </select>
-          </Field>
+          <ParentInfo label="Module" value={parentModule?.title ?? moduleId} />
           <Field label="Titre"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="Ordre"><input type="number" className={inputCls} value={order} onChange={(e) => setOrder(Number(e.target.value))} /></Field>
           <Field label="Description">
@@ -186,14 +188,10 @@ export function AddSubmoduleButton({ semesterId, moduleId }: { semesterId: strin
 // --------- Course ---------
 export function AddCourseButton({ semesterId, moduleId, submoduleId }: { semesterId: string; moduleId: string; submoduleId: string }) {
   const { open, setOpen } = useOpenState();
-  const [sid, setSid] = useState(semesterId);
-  const [mid, setMid] = useState(moduleId);
-  const [subId, setSubId] = useState(submoduleId);
   const [title, setTitle] = useState("");
   const [order, setOrder] = useState(1);
   const [status, setStatus] = useState<"draft" | "published">("draft");
-  const modules = useMemo(() => getModulesForSemester(sid), [sid]);
-  const submodules = useMemo(() => getSubmodulesForModule(mid), [mid]);
+  const parentSub = findSubmodule(semesterId, moduleId, submoduleId);
   return (
     <>
       <BtnPrimary onClick={() => setOpen(true)}>+ Ajouter un cours</BtnPrimary>
@@ -207,7 +205,7 @@ export function AddCourseButton({ semesterId, moduleId, submoduleId }: { semeste
             <BtnPrimary
               onClick={() => {
                 if (!title) return;
-                adminContent.courses.add({ submoduleId: subId, title, order, status });
+                createCourse({ semesterId, moduleId, submoduleId, title: title.trim(), order, status });
                 setOpen(false);
               }}
             >
@@ -217,23 +215,7 @@ export function AddCourseButton({ semesterId, moduleId, submoduleId }: { semeste
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Semestre">
-            <select className={inputCls} value={sid} onChange={(e) => setSid(e.target.value)}>
-              {SEMESTERS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </Field>
-          <Field label="Module">
-            <select className={inputCls} value={mid} onChange={(e) => setMid(e.target.value)}>
-              {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
-              {modules.length === 0 && <option value="">— Aucun —</option>}
-            </select>
-          </Field>
-          <Field label="Sous-module">
-            <select className={inputCls} value={subId} onChange={(e) => setSubId(e.target.value)}>
-              {submodules.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
-              {submodules.length === 0 && <option value="">— Aucun —</option>}
-            </select>
-          </Field>
+          <ParentInfo label="Sous-module" value={parentSub?.title ?? submoduleId} />
           <Field label="Titre"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="Ordre"><input type="number" className={inputCls} value={order} onChange={(e) => setOrder(Number(e.target.value))} /></Field>
           <Field label="Statut">
