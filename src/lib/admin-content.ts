@@ -127,6 +127,8 @@ export function notifyContentChanged() {
 export function resetAllLocalContent() {
   if (typeof window === "undefined") return;
   for (const k of Object.values(KEYS)) window.localStorage.removeItem(k);
+  // Local edits applied to seeded demo content.
+  window.localStorage.removeItem("medlearn:admin:c:seed-overrides");
   notifyContentChanged();
 }
 
@@ -134,6 +136,12 @@ export function resetAllLocalContent() {
 function id(prefix: string) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
+
+/** Drop undefined keys so a partial patch never erases an existing value. */
+function clean<T extends object>(patch: T): Partial<T> {
+  return Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
+
 
 /** Stable UUID for exam-only questions. */
 function newUuid() {
@@ -181,17 +189,23 @@ export const adminContent = {
   summaries: {
     list: (courseId?: string) => read<AdminSummary>(KEYS.sum).filter((m) => !courseId || m.courseId === courseId),
     add: (v: Omit<AdminSummary, "id">) => write(KEYS.sum, [...read<AdminSummary>(KEYS.sum), { ...v, id: id("sum") }]),
+    update: (i: string, patch: Partial<AdminSummary>) =>
+      write(KEYS.sum, read<AdminSummary>(KEYS.sum).map((s) => (s.id === i ? { ...s, ...clean(patch) } : s))),
     remove: (i: string) => write(KEYS.sum, read<AdminSummary>(KEYS.sum).filter((s) => s.id !== i)),
   },
   flashcards: {
     list: (courseId?: string) => read<AdminFlashcard>(KEYS.flash).filter((m) => !courseId || m.courseId === courseId),
     addMany: (v: Omit<AdminFlashcard, "id">[]) =>
       write(KEYS.flash, [...read<AdminFlashcard>(KEYS.flash), ...v.map((x) => ({ ...x, id: id("fc") }))]),
+    update: (i: string, patch: Partial<AdminFlashcard>) =>
+      write(KEYS.flash, read<AdminFlashcard>(KEYS.flash).map((s) => (s.id === i ? { ...s, ...clean(patch) } : s))),
     remove: (i: string) => write(KEYS.flash, read<AdminFlashcard>(KEYS.flash).filter((s) => s.id !== i)),
   },
   videos: {
     list: (courseId?: string) => read<AdminVideo>(KEYS.vid).filter((m) => !courseId || m.courseId === courseId),
     add: (v: Omit<AdminVideo, "id">) => write(KEYS.vid, [...read<AdminVideo>(KEYS.vid), { ...v, id: id("vid") }]),
+    update: (i: string, patch: Partial<AdminVideo>) =>
+      write(KEYS.vid, read<AdminVideo>(KEYS.vid).map((s) => (s.id === i ? { ...s, ...clean(patch) } : s))),
     remove: (i: string) => write(KEYS.vid, read<AdminVideo>(KEYS.vid).filter((s) => s.id !== i)),
   },
   qcmSessions: {
@@ -202,6 +216,8 @@ export const adminContent = {
       write(KEYS.qcmS, [...read<AdminQcmSession>(KEYS.qcmS), item]);
       return item.id;
     },
+    update: (i: string, patch: Partial<AdminQcmSession>) =>
+      write(KEYS.qcmS, read<AdminQcmSession>(KEYS.qcmS).map((s) => (s.id === i ? { ...s, ...clean(patch) } : s))),
     remove: (i: string) => write(KEYS.qcmS, read<AdminQcmSession>(KEYS.qcmS).filter((s) => s.id !== i)),
   },
   qcmQuestions: {
@@ -217,8 +233,11 @@ export const adminContent = {
       write(KEYS.qcmQ, [...read<AdminQcmQuestion>(KEYS.qcmQ), item]);
       return item;
     },
+    update: (i: string, patch: Partial<AdminQcmQuestion>) =>
+      write(KEYS.qcmQ, read<AdminQcmQuestion>(KEYS.qcmQ).map((s) => (s.id === i ? { ...s, ...clean(patch) } : s))),
     remove: (i: string) => write(KEYS.qcmQ, read<AdminQcmQuestion>(KEYS.qcmQ).filter((s) => s.id !== i)),
   },
+
   exams: {
     list: (moduleId?: string) => read<AdminExam>(KEYS.exam).filter((m) => !moduleId || m.moduleId === moduleId),
     get: (examId: string) => read<AdminExam>(KEYS.exam).find((e) => e.id === examId) ?? null,

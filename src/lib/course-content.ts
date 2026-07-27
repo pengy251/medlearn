@@ -1,3 +1,5 @@
+import { listSummaries, publishedOnly } from "./course-repository";
+
 export type ResumeContent = {
   courseId: string;
   title: string;
@@ -5,24 +7,15 @@ export type ResumeContent = {
   printAllowed: boolean;
 };
 
-/** Temporary mock résumé data. Real PDFs plugged in later. */
-export const RESUME_BY_COURSE: Record<string, ResumeContent> = {
-  "syndrome-coronarien-aigu": {
-    courseId: "syndrome-coronarien-aigu",
-    title: "Syndrome coronarien aigu",
-    pdfUrl: "/sample-summary.pdf",
-    printAllowed: true,
-  },
-};
-
+/** Reads the SHARED course repository (seeded demo + local + overrides). */
 export function getResumeForCourse(courseId: string): ResumeContent | null {
-  // Fallback: every known course gets the sample PDF while real content is missing.
-  if (RESUME_BY_COURSE[courseId]) return RESUME_BY_COURSE[courseId];
+  const summary = publishedOnly(listSummaries(courseId))[0];
+  if (!summary) return null;
   return {
     courseId,
-    title: courseId,
-    pdfUrl: "/sample-summary.pdf",
-    printAllowed: true,
+    title: summary.title,
+    pdfUrl: summary.fileUrl,
+    printAllowed: summary.printAllowed,
   };
 }
 

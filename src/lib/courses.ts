@@ -1,4 +1,5 @@
 import { filterVisible } from "./admin-lifecycle";
+import { courseCounts } from "./course-repository";
 
 export type CourseStatus = "not_started" | "in_progress" | "completed";
 
@@ -59,14 +60,31 @@ export function getSubmodulesForModule(moduleId: string): Submodule[] {
   return filterVisible("submodule", (SUBMODULES_BY_MODULE[moduleId] ?? []).slice()).sort((a, b) => a.order - b.order);
 }
 
+/** Counters always come from the merged content repository, never hardcoded. */
+function withRealCounts(course: Course): Course {
+  const counts = courseCounts(course.id);
+  return {
+    ...course,
+    summaryAvailable: counts.summaries > 0,
+    flashcardsCount: counts.flashcards || null,
+    videosCount: counts.videos || null,
+    qcmTotal: counts.qcmQuestions || null,
+    qcmAnswered: counts.qcmQuestions
+      ? Math.min(course.qcmAnswered ?? 0, counts.qcmQuestions)
+      : null,
+  };
+}
+
 export function getCoursesForSubmodule(submoduleId: string): Course[] {
-  return filterVisible("course", (COURSES_BY_SUBMODULE[submoduleId] ?? []).slice()).sort((a, b) => a.order - b.order);
+  return filterVisible("course", (COURSES_BY_SUBMODULE[submoduleId] ?? []).slice())
+    .sort((a, b) => a.order - b.order)
+    .map(withRealCounts);
 }
 
 export function getCourseById(courseId: string): Course | null {
   for (const list of Object.values(COURSES_BY_SUBMODULE)) {
     const found = list.find((c) => c.id === courseId);
-    if (found) return found;
+    if (found) return withRealCounts(found);
   }
   return null;
 }
