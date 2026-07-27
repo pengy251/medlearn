@@ -19,36 +19,60 @@ export const Route = createFileRoute(
 
 function CourseView() {
   const { semesterId, moduleId, submoduleId, courseId } = Route.useParams();
-  const course = getCourseById(courseId);
-  const summaries = useContentSubscribe(() => adminContent.summaries.list(courseId));
-  const flashcards = useContentSubscribe(() => adminContent.flashcards.list(courseId));
-  const videos = useContentSubscribe(() => adminContent.videos.list(courseId));
-  const sessions = useContentSubscribe(() => adminContent.qcmSessions.list(courseId));
+  const sem = useSemester(semesterId);
+  const mod = useModule(semesterId, moduleId);
+  const sub = useSubmodule(semesterId, moduleId, submoduleId);
+  const course = useCourse(semesterId, moduleId, submoduleId, courseId);
+  const cid = course?.id ?? "";
+  const summaries = useContentSubscribe(() => adminContent.summaries.list(cid));
+  const flashcards = useContentSubscribe(() => adminContent.flashcards.list(cid));
+  const videos = useContentSubscribe(() => adminContent.videos.list(cid));
+  const sessions = useContentSubscribe(() => adminContent.qcmSessions.list(cid));
+
+  if (!sem || !mod || !sub || !course) {
+    return (
+      <NotFoundPanel
+        message="Ce cours n'existe pas ou n'appartient pas à ce sous-module."
+        backTo={
+          sem && mod && sub
+            ? "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId"
+            : "/admin/semestres"
+        }
+        backParams={
+          sem && mod && sub
+            ? { semesterId: sem.slug, moduleId: mod.slug, submoduleId: sub.slug }
+            : undefined
+        }
+        backLabel={sem && mod && sub ? "Retour au sous-module" : "Retour aux semestres"}
+      />
+    );
+  }
 
   return (
     <div className="min-w-0">
       <div className="mb-3 text-xs text-muted-foreground">
         <Link
           to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId"
-          params={{ semesterId, moduleId, submoduleId }}
+          params={{ semesterId: sem.slug, moduleId: mod.slug, submoduleId: sub.slug }}
           className="hover:text-primary"
         >
-          ← Sous-module
+          ← {sub.title}
         </Link>
       </div>
       <PageHeader
-        title={course?.title ?? courseId}
+        title={course.title}
         subtitle="Contenu pédagogique du cours"
         actions={
           <div className="flex flex-wrap gap-2">
-            <AddSummaryButton courseId={courseId} />
-            <AddFlashcardsButton courseId={courseId} />
-            <AddVideoButton courseId={courseId} />
-            <AddQcmSessionButton courseId={courseId} />
-            <AddQcmQuestionButton courseId={courseId} />
+            <AddSummaryButton courseId={cid} />
+            <AddFlashcardsButton courseId={cid} />
+            <AddVideoButton courseId={cid} />
+            <AddQcmSessionButton courseId={cid} />
+            <AddQcmQuestionButton courseId={cid} />
           </div>
         }
       />
+
       <MockNotice />
 
       <div className="grid gap-4 lg:grid-cols-2">
