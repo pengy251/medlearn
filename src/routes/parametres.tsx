@@ -2,6 +2,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { signOutEverywhere } from "@/lib/session";
 import { useAuthUser } from "@/lib/auth-state";
 import { useSettings, type ThemeMode } from "@/lib/settings";
 import { cn } from "@/lib/utils";
@@ -106,7 +107,7 @@ function Choice({
 
 function SettingsPage() {
   const { settings, update } = useSettings();
-  const { signOut } = useAuthUser();
+  const { signOut: _signOut } = useAuthUser();
   const navigate = useNavigate();
 
   return (
@@ -198,7 +199,7 @@ function SettingsPage() {
             <button
               type="button"
               onClick={() => {
-                signOut();
+                signOutEverywhere();
                 navigate({ to: "/", replace: true });
               }}
               className="inline-flex items-center gap-2 rounded-full border border-destructive/40 bg-destructive/10 px-5 py-2.5 text-sm text-destructive transition hover:bg-destructive/20"
