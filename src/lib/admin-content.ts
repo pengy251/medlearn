@@ -9,18 +9,36 @@ export type AdminCourse = { id: string; slug?: string; createdAt?: string; semes
 export type AdminSummary = { id: string; courseId: string; title: string; pdfName: string; printAllowed: boolean; status: ContentStatus };
 export type AdminFlashcard = { id: string; courseId: string; question: string; answer: string; order: number };
 export type AdminVideo = { id: string; courseId: string; title: string; url: string; duration: string; order: number; chapter?: string; status: ContentStatus };
-export type AdminQcmSession = { id: string; courseId: string; type: "Normal" | "Rattrapage"; year: number; label: string };
+/** Stable relationship chain shared by QCM sessions and questions. */
+export type AdminQcmSession = {
+  id: string;
+  semesterId?: string;
+  moduleId?: string;
+  submoduleId?: string;
+  courseId: string;
+  type: "Normal" | "Rattrapage";
+  year: number;
+  label: string;
+  createdAt?: string;
+};
 export type AdminQcmQuestion = {
   id: string;
+  semesterId?: string;
+  moduleId?: string;
+  submoduleId?: string;
+  courseId?: string;
   sessionId: string;
   originalNumber: string;
   text: string;
   type: "single" | "multiple";
   propositions: { key: string; text: string; correct: boolean }[];
+  correctAnswers?: string[];
   proofSource?: string;
+  proofImage?: string;
   imageName?: string;
   order: number;
   status: ContentStatus;
+  createdAt?: string;
 };
 export type AdminExam = {
   id: string;
@@ -130,17 +148,28 @@ export const adminContent = {
     remove: (i: string) => write(KEYS.vid, read<AdminVideo>(KEYS.vid).filter((s) => s.id !== i)),
   },
   qcmSessions: {
+    all: () => read<AdminQcmSession>(KEYS.qcmS),
     list: (courseId?: string) => read<AdminQcmSession>(KEYS.qcmS).filter((m) => !courseId || m.courseId === courseId),
     add: (v: Omit<AdminQcmSession, "id">) => {
-      const item = { ...v, id: id("qs") };
+      const item = { ...v, id: id("qs"), createdAt: v.createdAt ?? new Date().toISOString() };
       write(KEYS.qcmS, [...read<AdminQcmSession>(KEYS.qcmS), item]);
       return item.id;
     },
     remove: (i: string) => write(KEYS.qcmS, read<AdminQcmSession>(KEYS.qcmS).filter((s) => s.id !== i)),
   },
   qcmQuestions: {
+    all: () => read<AdminQcmQuestion>(KEYS.qcmQ),
     list: (sessionId?: string) => read<AdminQcmQuestion>(KEYS.qcmQ).filter((m) => !sessionId || m.sessionId === sessionId),
-    add: (v: Omit<AdminQcmQuestion, "id">) => write(KEYS.qcmQ, [...read<AdminQcmQuestion>(KEYS.qcmQ), { ...v, id: id("qq") }]),
+    add: (v: Omit<AdminQcmQuestion, "id">) => {
+      const item: AdminQcmQuestion = {
+        ...v,
+        id: id("qq"),
+        createdAt: v.createdAt ?? new Date().toISOString(),
+        correctAnswers: v.correctAnswers ?? v.propositions.filter((p) => p.correct).map((p) => p.key),
+      };
+      write(KEYS.qcmQ, [...read<AdminQcmQuestion>(KEYS.qcmQ), item]);
+      return item;
+    },
     remove: (i: string) => write(KEYS.qcmQ, read<AdminQcmQuestion>(KEYS.qcmQ).filter((s) => s.id !== i)),
   },
   exams: {

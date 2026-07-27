@@ -11,6 +11,8 @@ import {
   updateExam,
   duplicateExam,
   deleteExam,
+  useModuleQcmStatus,
+  type ModuleQcmStatus,
   type PoolQuestion,
   type TreeExam,
 } from "@/lib/admin-exams";
@@ -25,6 +27,7 @@ function ExamEditorRoute() {
   const mod = useModule(semesterId, moduleId);
   const exam = useExam(semesterId, moduleId, examId);
   const pool = useModuleQuestions(semesterId, moduleId);
+  const qcmStatus = useModuleQcmStatus(semesterId, moduleId);
   const navigate = useNavigate();
 
   const [infoOpen, setInfoOpen] = useState(false);
@@ -210,12 +213,14 @@ function ExamEditorRoute() {
       <QuestionPicker
         open={pickerOpen}
         pool={pool}
+        status={qcmStatus}
         selectedIds={ids}
         semesterSlug={sem.slug}
         moduleSlug={mod.slug}
         onClose={() => setPickerOpen(false)}
         onConfirm={(next) => {
-          persistIds(next);
+          // Dedupe defensively; the picker draft is already unique.
+          persistIds(Array.from(new Set(next)));
           setPickerOpen(false);
         }}
       />
@@ -315,9 +320,15 @@ function ExamInfoModal({ open, exam, onClose }: { open: boolean; exam: TreeExam;
 
 /* ----------------------------- question picker ---------------------------- */
 
+const actionCls =
+  "inline-flex rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90";
+const ghostActionCls =
+  "inline-flex rounded-full border border-glass-border bg-glass px-4 py-2 text-sm font-medium text-muted-foreground hover:border-primary/50 hover:text-primary";
+
 function QuestionPicker({
   open,
   pool,
+  status,
   selectedIds,
   semesterSlug,
   moduleSlug,
@@ -326,6 +337,7 @@ function QuestionPicker({
 }: {
   open: boolean;
   pool: PoolQuestion[];
+  status: ModuleQcmStatus;
   selectedIds: string[];
   semesterSlug: string;
   moduleSlug: string;
@@ -396,21 +408,71 @@ function QuestionPicker({
       footer={
         <>
           <BtnGhost onClick={onClose}>Annuler</BtnGhost>
-          <BtnPrimary onClick={() => onConfirm(draft)}>Valider la sélection ({draft.length})</BtnPrimary>
+          <BtnPrimary onClick={() => onConfirm(draft)}>Ajouter les questions sélectionnées ({draft.length})</BtnPrimary>
         </>
       }
     >
       {pool.length === 0 ? (
         <div className="text-sm text-muted-foreground">
-          <p>Aucune question QCM disponible dans ce module.</p>
-          <Link
-            to="/admin/semestres/$semesterId/modules/$moduleId"
-            params={{ semesterId: semesterSlug, moduleId: moduleSlug }}
-            onClick={onClose}
-            className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            Aller aux cours du module
-          </Link>
+          <p className="font-medium text-foreground">Aucune question QCM n'est disponible dans ce module.</p>
+          <p className="mt-2">
+            Créez d'abord un sous-module, un cours, une session QCM et des questions QCM.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {!status.submodule && (
+              <Link
+                to="/admin/semestres/$semesterId/modules/$moduleId"
+                params={{ semesterId: semesterSlug, moduleId: moduleSlug }}
+                onClick={onClose}
+                className={actionCls}
+              >
+                Créer un sous-module
+              </Link>
+            )}
+            {status.submodule && !status.course && (
+              <Link
+                to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId"
+                params={{ semesterId: semesterSlug, moduleId: moduleSlug, submoduleId: status.submodule.slug }}
+                onClick={onClose}
+                className={actionCls}
+              >
+                Créer un cours
+              </Link>
+            )}
+            {status.course && !status.hasSession && (
+              <Link
+                to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId"
+                params={{
+                  semesterId: semesterSlug,
+                  moduleId: moduleSlug,
+                  submoduleId: status.course.submoduleSlug,
+                  courseId: status.course.slug,
+                }}
+                onClick={onClose}
+                className={actionCls}
+              >
+                Créer une session QCM
+              </Link>
+            )}
+            {status.course && status.hasSession && (
+              <Link
+                to="/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId"
+                params={{
+                  semesterId: semesterSlug,
+                  moduleId: moduleSlug,
+                  submoduleId: status.course.submoduleSlug,
+                  courseId: status.course.slug,
+                }}
+                onClick={onClose}
+                className={actionCls}
+              >
+                Ajouter des questions QCM
+              </Link>
+            )}
+            <button type="button" onClick={onClose} className={ghostActionCls}>
+              Retour à l'examen
+            </button>
+          </div>
         </div>
       ) : (
         <>

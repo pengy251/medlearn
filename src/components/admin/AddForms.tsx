@@ -439,14 +439,19 @@ export function AddVideoButton({ courseId }: { courseId: string }) {
 }
 
 // --------- QCM Session ---------
+/** Stable relationship chain persisted on every QCM session/question. */
+export type QcmHierarchy = { semesterId?: string; moduleId?: string; submoduleId?: string };
+
 function QcmSessionModal({
   open,
   courseId,
+  hierarchy,
   onClose,
   onCreated,
 }: {
   open: boolean;
   courseId: string;
+  hierarchy?: QcmHierarchy;
   onClose: () => void;
   onCreated?: (sessionId: string) => void;
 }) {
@@ -463,7 +468,15 @@ function QcmSessionModal({
           <BtnGhost onClick={onClose}>Annuler</BtnGhost>
           <BtnPrimary
             onClick={() => {
-              const newId = adminContent.qcmSessions.add({ courseId, type, year, label });
+              const newId = adminContent.qcmSessions.add({
+                semesterId: hierarchy?.semesterId,
+                moduleId: hierarchy?.moduleId,
+                submoduleId: hierarchy?.submoduleId,
+                courseId,
+                type,
+                year,
+                label,
+              });
               onCreated?.(newId);
               onClose();
             }}
@@ -487,18 +500,18 @@ function QcmSessionModal({
   );
 }
 
-export function AddQcmSessionButton({ courseId }: { courseId: string }) {
+export function AddQcmSessionButton({ courseId, hierarchy }: { courseId: string; hierarchy?: QcmHierarchy }) {
   const { open, setOpen } = useOpenState();
   return (
     <>
       <BtnPrimary onClick={() => setOpen(true)}>+ Ajouter une session QCM</BtnPrimary>
-      <QcmSessionModal open={open} courseId={courseId} onClose={() => setOpen(false)} />
+      <QcmSessionModal open={open} courseId={courseId} hierarchy={hierarchy} onClose={() => setOpen(false)} />
     </>
   );
 }
 
 // --------- QCM Question ---------
-export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
+export function AddQcmQuestionButton({ courseId, hierarchy }: { courseId: string; hierarchy?: QcmHierarchy }) {
   const [open, setOpen] = useState(false);
   const [sessionModal, setSessionModal] = useState(false);
   const sessions = useContentSubscribe<AdminQcmSession[]>(() => adminContent.qcmSessions.list(courseId));
@@ -514,12 +527,18 @@ export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
 
   const save = (thenAnother: boolean) => {
     if (!effectiveSessionId || !text) return;
+    const session = sessions.find((s) => s.id === effectiveSessionId);
     adminContent.qcmQuestions.add({
+      semesterId: hierarchy?.semesterId ?? session?.semesterId,
+      moduleId: hierarchy?.moduleId ?? session?.moduleId,
+      submoduleId: hierarchy?.submoduleId ?? session?.submoduleId,
+      courseId,
       sessionId: effectiveSessionId,
       originalNumber,
       text,
       type,
       propositions,
+      correctAnswers: propositions.filter((p) => p.correct).map((p) => p.key),
       proofSource,
       order: adminContent.qcmQuestions.list(effectiveSessionId).length + 1,
       status: "draft",
@@ -607,6 +626,7 @@ export function AddQcmQuestionButton({ courseId }: { courseId: string }) {
       <QcmSessionModal
         open={sessionModal}
         courseId={courseId}
+        hierarchy={hierarchy}
         onClose={() => setSessionModal(false)}
         onCreated={(newId) => setSessionId(newId)}
       />

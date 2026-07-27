@@ -180,13 +180,25 @@ export function listModuleQuestions(semesterKey: string, moduleKey: string): Poo
   const mod = findModule(semesterKey, moduleKey);
   if (!mod) return [];
   const out: PoolQuestion[] = [];
+  const seen = new Set<string>();
 
-  for (const sub of listSubmodules(mod.semesterId, mod.id)) {
+  const push = (q: PoolQuestion) => {
+    if (seen.has(q.id)) return;
+    seen.add(q.id);
+    out.push(q);
+  };
+
+  const subs = listSubmodules(mod.semesterId, mod.id);
+  // Course context for the relationship-based fallback below.
+  const courseCtx = new Map<string, { subId: string; subTitle: string; title: string }>();
+
+  for (const sub of subs) {
     for (const course of listCourses(mod.semesterId, mod.id, sub.id)) {
+      courseCtx.set(course.id, { subId: sub.id, subTitle: sub.title, title: course.title });
       // Mock sessions/questions
       for (const s of getSessionsForCourse(course.id)) {
         for (const q of getQuestionsForSession(s.id)) {
-          out.push({
+          push({
             id: q.id,
             originalNumber: q.originalNumber,
             text: q.text,
@@ -206,7 +218,7 @@ export function listModuleQuestions(semesterKey: string, moduleKey: string): Poo
       // Locally created sessions/questions
       for (const s of adminContent.qcmSessions.list(course.id)) {
         for (const q of adminContent.qcmQuestions.list(s.id)) {
-          out.push({
+          push({
             id: q.id,
             originalNumber: q.originalNumber,
             text: q.text,
@@ -225,7 +237,72 @@ export function listModuleQuestions(semesterKey: string, moduleKey: string): Poo
       }
     }
   }
+
+  // Relationship-based fallback: local questions that declare this module
+  // explicitly (question → sessionId → courseId → submoduleId → moduleId).
+  const sessionsById = new Map(adminContent.qcmSessions.all().map((s) => [s.id, s]));
+  for (const q of adminContent.qcmQuestions.all()) {
+    if (seen.has(q.id)) continue;
+    const session = sessionsById.get(q.sessionId);
+    const courseId = q.courseId ?? session?.courseId ?? "";
+    const ctx = courseCtx.get(courseId);
+    const belongs =
+      q.moduleId === mod.id || session?.moduleId === mod.id || (ctx !== undefined && courseId !== "");
+    if (!belongs) continue;
+    const subId = ctx?.subId ?? q.submoduleId ?? session?.submoduleId ?? "";
+    push({
+      id: q.id,
+      originalNumber: q.originalNumber,
+      text: q.text,
+      type: q.type,
+      images: q.imageName ? [q.imageName] : [],
+      propositions: q.propositions.map((p) => ({ id: p.key, label: p.key.toUpperCase(), text: p.text })),
+      submoduleId: subId,
+      submoduleTitle: ctx?.subTitle ?? subs.find((s) => s.id === subId)?.title ?? "Sous-module",
+      courseId,
+      courseTitle: ctx?.title ?? "Cours",
+      sessionId: q.sessionId,
+      sessionLabel: session?.label ?? "Session",
+      status: q.status,
+    });
+  }
+
   return out;
+}
+
+/** What already exists in the module — drives the empty-state guidance. */
+export type ModuleQcmStatus = {
+  submodule: { id: string; slug: string; title: string } | null;
+  course: { id: string; slug: string; title: string; submoduleSlug: string } | null;
+  hasSession: boolean;
+};
+
+export function getModuleQcmStatus(semesterKey: string, moduleKey: string): ModuleQcmStatus {
+  const mod = findModule(semesterKey, moduleKey);
+  if (!mod) return { submodule: null, course: null, hasSession: false };
+  const subs = listSubmodules(mod.semesterId, mod.id);
+  const firstSub = subs[0] ?? null;
+
+  let course: ModuleQcmStatus["course"] = null;
+  let hasSession = false;
+  for (const sub of subs) {
+    for (const c of listCourses(mod.semesterId, mod.id, sub.id)) {
+      const sessions = [...getSessionsForCourse(c.id), ...adminContent.qcmSessions.list(c.id)];
+      if (!course) course = { id: c.id, slug: c.slug, title: c.title, submoduleSlug: sub.slug };
+      if (sessions.length > 0) {
+        hasSession = true;
+        course = { id: c.id, slug: c.slug, title: c.title, submoduleSlug: sub.slug };
+        break;
+      }
+    }
+    if (hasSession) break;
+  }
+
+  return {
+    submodule: firstSub ? { id: firstSub.id, slug: firstSub.slug, title: firstSub.title } : null,
+    course,
+    hasSession,
+  };
 }
 
 /* --------------------------------- hooks --------------------------------- */
@@ -238,4 +315,7 @@ export function useExam(semesterKey: string, moduleKey: string, key: string) {
 }
 export function useModuleQuestions(semesterKey: string, moduleKey: string) {
   return useContentSubscribe(() => listModuleQuestions(semesterKey, moduleKey));
+}
+export function useModuleQcmStatus(semesterKey: string, moduleKey: string) {
+  return useContentSubscribe(() => getModuleQcmStatus(semesterKey, moduleKey));
 }
