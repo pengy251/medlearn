@@ -130,10 +130,63 @@ function CourseView() {
   );
 }
 
+function SessionCard({
+  sessionId,
+  label,
+  previewTo,
+}: {
+  sessionId: string;
+  label: string;
+  previewTo: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const questions = useContentSubscribe(() => adminContent.qcmQuestions.list(sessionId));
+  return (
+    <Card>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 text-left"
+      >
+        <span className="font-medium">{label}</span>
+        <span className="flex items-center gap-2">
+          <Badge tone="info">{questions.length} question(s)</Badge>
+          <span aria-hidden className="text-xs text-muted-foreground">{open ? "▲" : "▼"}</span>
+        </span>
+      </button>
+      {open && (
+        <ul className="mt-3 space-y-2 border-t border-glass-border pt-3">
+          {questions.length === 0 ? (
+            <li className="text-xs text-muted-foreground">
+              Aucune question dans cette session — utilisez « + Ajouter une question QCM ».
+            </li>
+          ) : (
+            questions.map((q) => (
+              <li key={q.id} className="rounded-xl bg-glass px-3 py-2">
+                <p className="text-sm">
+                  <span className="text-muted-foreground">{q.originalNumber}.</span> {q.text}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {q.type === "single" ? "Réponse unique" : "Réponses multiples"} ·{" "}
+                  {q.propositions.filter((p) => p.correct).length} correcte(s)
+                </p>
+                <ItemActions onDelete={() => adminContent.qcmQuestions.remove(q.id)} />
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+      <ItemActions previewTo={previewTo} onDelete={() => adminContent.qcmSessions.remove(sessionId)} />
+    </Card>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
       <h2 className="mb-2 text-sm font-medium uppercase tracking-[0.14em] text-muted-foreground">{title}</h2>
+
       <div className="space-y-2">{children}</div>
     </section>
   );
