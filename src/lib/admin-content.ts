@@ -148,17 +148,28 @@ export const adminContent = {
     remove: (i: string) => write(KEYS.vid, read<AdminVideo>(KEYS.vid).filter((s) => s.id !== i)),
   },
   qcmSessions: {
+    all: () => read<AdminQcmSession>(KEYS.qcmS),
     list: (courseId?: string) => read<AdminQcmSession>(KEYS.qcmS).filter((m) => !courseId || m.courseId === courseId),
     add: (v: Omit<AdminQcmSession, "id">) => {
-      const item = { ...v, id: id("qs") };
+      const item = { ...v, id: id("qs"), createdAt: v.createdAt ?? new Date().toISOString() };
       write(KEYS.qcmS, [...read<AdminQcmSession>(KEYS.qcmS), item]);
       return item.id;
     },
     remove: (i: string) => write(KEYS.qcmS, read<AdminQcmSession>(KEYS.qcmS).filter((s) => s.id !== i)),
   },
   qcmQuestions: {
+    all: () => read<AdminQcmQuestion>(KEYS.qcmQ),
     list: (sessionId?: string) => read<AdminQcmQuestion>(KEYS.qcmQ).filter((m) => !sessionId || m.sessionId === sessionId),
-    add: (v: Omit<AdminQcmQuestion, "id">) => write(KEYS.qcmQ, [...read<AdminQcmQuestion>(KEYS.qcmQ), { ...v, id: id("qq") }]),
+    add: (v: Omit<AdminQcmQuestion, "id">) => {
+      const item: AdminQcmQuestion = {
+        ...v,
+        id: id("qq"),
+        createdAt: v.createdAt ?? new Date().toISOString(),
+        correctAnswers: v.correctAnswers ?? v.propositions.filter((p) => p.correct).map((p) => p.key),
+      };
+      write(KEYS.qcmQ, [...read<AdminQcmQuestion>(KEYS.qcmQ), item]);
+      return item;
+    },
     remove: (i: string) => write(KEYS.qcmQ, read<AdminQcmQuestion>(KEYS.qcmQ).filter((s) => s.id !== i)),
   },
   exams: {
