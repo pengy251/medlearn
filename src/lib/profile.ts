@@ -16,12 +16,13 @@ export type Profile = {
 };
 
 export const FACULTIES = [
-  "Faculté de Médecine d'Alger",
-  "Faculté de Médecine d'Oran",
-  "Faculté de Médecine de Constantine",
-  "Faculté de Médecine d'Annaba",
-  "Faculté de Médecine de Tlemcen",
-  "Faculté de Médecine de Sétif",
+  "Faculté de Médecine et de Pharmacie de Marrakech",
+  "Faculté de Médecine et de Pharmacie de Casablanca",
+  "Faculté de Médecine et de Pharmacie de Rabat",
+  "Faculté de Médecine, de Pharmacie et de Médecine Dentaire de Fès",
+  "Faculté de Médecine et de Pharmacie d'Oujda",
+  "Faculté de Médecine et de Pharmacie de Tanger",
+  "Faculté de Médecine et de Pharmacie d'Agadir",
 ];
 
 export const YEARS = ["1ère année", "2ème année", "3ème année", "4ème année", "5ème année", "6ème année"];
