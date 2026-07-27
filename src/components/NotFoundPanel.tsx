@@ -1,22 +1,19 @@
-import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { FileQuestion } from "lucide-react";
 
 /**
- * Shared "content introuvable" panel for every dynamic student/admin route.
+ * Shared "contenu introuvable" panel for every dynamic student/admin route.
  * Never show an empty page or the previous route's content instead.
+ * The caller passes its own typed link back to the correct parent.
  */
 export function NotFoundPanel({
   typeLabel,
-  parentLabel,
-  parentTo,
-  parentParams,
   detail,
+  action,
 }: {
   typeLabel: string;
-  parentLabel: string;
-  parentTo: string;
-  parentParams?: Record<string, string>;
   detail?: string;
+  action: ReactNode;
 }) {
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col items-center justify-center px-5 py-32 text-center sm:px-8">
@@ -33,14 +30,10 @@ export function NotFoundPanel({
         {detail ??
           "Ce contenu n'existe plus, n'a pas encore été publié ou l'adresse est incorrecte."}
       </p>
-      <div className="mt-8">
-        <Link
-          {...({ to: parentTo, params: parentParams } as unknown as Record<string, unknown>)}
-          className="inline-flex items-center rounded-full border border-glass-border bg-card px-5 py-2.5 text-sm text-foreground transition-colors hover:border-primary/50 hover:text-primary"
-        >
-          {parentLabel}
-        </Link>
-      </div>
+      <div className="mt-8">{action}</div>
     </main>
   );
 }
+
+export const notFoundLinkCls =
+  "inline-flex items-center rounded-full border border-glass-border bg-card px-5 py-2.5 text-sm text-foreground transition-colors hover:border-primary/50 hover:text-primary";
