@@ -216,6 +216,41 @@ export const adminContent = {
       ),
     remove: (i: string) => write(KEYS.exam, read<AdminExam>(KEYS.exam).filter((s) => s.id !== i)),
   },
+  /** Exam-only questions — stored apart from the course QCM bank. */
+  examQuestions: {
+    all: () => read<AdminExamQuestion>(KEYS.examQ),
+    list: (examId?: string) =>
+      read<AdminExamQuestion>(KEYS.examQ)
+        .filter((q) => !examId || q.examId === examId)
+        .sort((a, b) => a.order - b.order),
+    get: (qid: string) => read<AdminExamQuestion>(KEYS.examQ).find((q) => q.id === qid) ?? null,
+    add: (v: Omit<AdminExamQuestion, "id" | "scope" | "courseId" | "sessionId"> & { id?: string }) => {
+      const now = new Date().toISOString();
+      const item: AdminExamQuestion = {
+        ...v,
+        id: v.id ?? newUuid(),
+        scope: "exam_only",
+        courseId: null,
+        sessionId: null,
+        correctAnswers: v.correctAnswers ?? v.propositions.filter((p) => p.correct).map((p) => p.key),
+        createdAt: v.createdAt ?? now,
+        updatedAt: now,
+      };
+      write(KEYS.examQ, [...read<AdminExamQuestion>(KEYS.examQ), item]);
+      return item;
+    },
+    update: (qid: string, patch: Partial<AdminExamQuestion>) =>
+      write(
+        KEYS.examQ,
+        read<AdminExamQuestion>(KEYS.examQ).map((q) =>
+          q.id === qid ? { ...q, ...patch, updatedAt: new Date().toISOString() } : q,
+        ),
+      ),
+    remove: (qid: string) =>
+      write(KEYS.examQ, read<AdminExamQuestion>(KEYS.examQ).filter((q) => q.id !== qid)),
+    removeByExam: (examId: string) =>
+      write(KEYS.examQ, read<AdminExamQuestion>(KEYS.examQ).filter((q) => q.examId !== examId)),
+  },
   ebooks: {
     list: () => read<AdminEbook>(KEYS.ebook),
     add: (v: Omit<AdminEbook, "id">) => write(KEYS.ebook, [...read<AdminEbook>(KEYS.ebook), { ...v, id: id("eb") }]),
