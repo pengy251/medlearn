@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { PageHeader, Card, Badge, Field, inputCls } from "@/components/admin/AdminUI";
@@ -12,10 +12,22 @@ import {
   duplicateExam,
   deleteExam,
   useModuleQcmStatus,
+  useExamOnlyQuestions,
+  examQuestionToPool,
+  createExamQuestion,
+  updateExamQuestion,
+  duplicateExamQuestion,
+  deleteExamQuestion,
+  deleteExamOnlyQuestionsOf,
+  copyExamQuestionToCourse,
+  type ExamQuestionInput,
   type ModuleQcmStatus,
   type PoolQuestion,
   type TreeExam,
 } from "@/lib/admin-exams";
+import { listSubmodules, listCourses } from "@/lib/admin-tree";
+import { adminContent, type AdminExamQuestion } from "@/lib/admin-content";
+import { getSessionsForCourse } from "@/lib/qcm";
 
 export const Route = createFileRoute("/admin/semestres/$semesterId/modules/$moduleId/examens/$examId")({
   component: ExamEditorRoute,
@@ -30,13 +42,26 @@ function ExamEditorRoute() {
   const qcmStatus = useModuleQcmStatus(semesterId, moduleId);
   const navigate = useNavigate();
 
+  const examOnly = useExamOnlyQuestions(exam?.id ?? "");
+
   const [infoOpen, setInfoOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<AdminExamQuestion | null>(null);
+  const [addToCourse, setAddToCourse] = useState<AdminExamQuestion | null>(null);
+  const [confirmDeleteQ, setConfirmDeleteQ] = useState<AdminExamQuestion | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [alsoDeleteOwn, setAlsoDeleteOwn] = useState(false);
   const [preview, setPreview] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  const byId = useMemo(() => new Map(pool.map((q) => [q.id, q])), [pool]);
+  const examOnlyById = useMemo(() => new Map(examOnly.map((q) => [q.id, q])), [examOnly]);
+  const byId = useMemo(() => {
+    const m = new Map<string, PoolQuestion>();
+    for (const q of pool) m.set(q.id, { ...q, source: "course" });
+    for (const q of examOnly) m.set(q.id, examQuestionToPool(q));
+    return m;
+  }, [pool, examOnly]);
   const selected = useMemo(
     () => (exam?.selectedQuestionIds ?? []).map((id) => byId.get(id)).filter(Boolean) as PoolQuestion[],
     [exam, byId],
@@ -128,7 +153,15 @@ function ExamEditorRoute() {
       {editable && (
         <div className="mb-6 flex flex-wrap gap-2">
           <BtnGhost onClick={() => setInfoOpen(true)}>Modifier les informations</BtnGhost>
-          <BtnPrimary onClick={() => setPickerOpen(true)}>Ajouter des questions</BtnPrimary>
+          <BtnPrimary onClick={() => setPickerOpen(true)}>Sélectionner depuis les cours</BtnPrimary>
+          <BtnPrimary
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          >
+            Créer une question pour cet examen
+          </BtnPrimary>
           <BtnGhost
             onClick={() => {
               updateExam(exam.id, { questionCount: ids.length });
