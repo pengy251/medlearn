@@ -127,6 +127,8 @@ export function notifyContentChanged() {
 export function resetAllLocalContent() {
   if (typeof window === "undefined") return;
   for (const k of Object.values(KEYS)) window.localStorage.removeItem(k);
+  // Local edits applied to seeded demo content.
+  window.localStorage.removeItem("medlearn:admin:c:seed-overrides");
   notifyContentChanged();
 }
 
