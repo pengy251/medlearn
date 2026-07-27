@@ -34,18 +34,19 @@ function SemesterView() {
       <MockNotice />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {seeded.map((m) => (
-          <Link
-            key={m.id}
-            to="/admin/semestres/$semesterId/modules/$moduleId"
-            params={{ semesterId, moduleId: m.id }}
-          >
-            <Card className="transition hover:border-primary/50">
+          <Card key={m.id} className="transition hover:border-primary/50">
+            <Link
+              to="/admin/semestres/$semesterId/modules/$moduleId"
+              params={{ semesterId, moduleId: m.id }}
+              className="block"
+            >
               <p className="font-medium">{m.title}</p>
               <p className="mt-1 text-xs text-muted-foreground">{m.coursesCount} cours</p>
-              <ItemActions previewTo={`/semestres/${semesterId}/module/${m.id}`} />
-            </Card>
-          </Link>
+            </Link>
+            <ItemActions previewTo={`/semestres/${semesterId}/module/${m.id}`} />
+          </Card>
         ))}
+
         {custom.map((m) => (
           <Card key={m.id}>
             <div className="flex items-center justify-between">
