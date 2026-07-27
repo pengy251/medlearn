@@ -48,6 +48,8 @@ export type PoolQuestion = {
   sessionId: string;
   sessionLabel: string;
   status: ContentStatus;
+  /** Where the question comes from — admin-only information. */
+  source?: "course" | "exam_only";
 };
 
 function newId(): string {
