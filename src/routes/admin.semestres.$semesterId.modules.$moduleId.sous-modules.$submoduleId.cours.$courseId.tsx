@@ -9,7 +9,8 @@ import {
   AddQcmSessionButton,
   AddQcmQuestionButton,
 } from "@/components/admin/AddForms";
-import { getCourseById } from "@/lib/courses";
+import { NotFoundPanel } from "@/components/admin/ContentCard";
+import { useCourse, useModule, useSemester, useSubmodule } from "@/lib/admin-tree";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
 import { ItemActions } from "@/components/admin/ItemActions";
 
