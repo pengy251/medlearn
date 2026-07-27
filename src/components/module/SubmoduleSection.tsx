@@ -51,9 +51,17 @@ export function SubmoduleSection({
           Aucun cours disponible dans ce sous-module.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           {courses.map((c, i) => (
-            <Reveal key={c.id} delay={i * 60}>
+            <Reveal
+              key={c.id}
+              delay={i * 60}
+              className={
+                expandedId === c.id
+                  ? "min-w-0 sm:col-span-2"
+                  : "min-w-0"
+              }
+            >
               <CourseCard
                 course={c}
                 semesterId={semesterId}
@@ -64,6 +72,7 @@ export function SubmoduleSection({
             </Reveal>
           ))}
         </div>
+
       )}
     </section>
   );
