@@ -302,6 +302,64 @@ function ExamEditorRoute() {
         }}
       />
 
+      <ExamQuestionFormModal
+        key={editing?.id ?? "new"}
+        open={formOpen}
+        question={editing}
+        nextOrder={ids.length + 1}
+        onClose={() => {
+          setFormOpen(false);
+          setEditing(null);
+        }}
+        onSave={(input, keepOpen) => {
+          if (editing) {
+            updateExamQuestion(editing.id, input);
+          } else {
+            const created = createExamQuestion(exam, input, ids.length + 1);
+            persistIds([...ids, created.id]);
+          }
+          if (!keepOpen) {
+            setFormOpen(false);
+            setEditing(null);
+          } else {
+            setEditing(null);
+          }
+        }}
+      />
+
+      <AddToCourseModal
+        open={addToCourse !== null}
+        question={addToCourse}
+        semesterId={mod.semesterId}
+        moduleId={mod.id}
+        onClose={() => setAddToCourse(null)}
+      />
+
+      <Modal
+        open={confirmDeleteQ !== null}
+        onClose={() => setConfirmDeleteQ(null)}
+        title="Supprimer définitivement cette question ?"
+        footer={
+          <>
+            <BtnGhost onClick={() => setConfirmDeleteQ(null)}>Annuler</BtnGhost>
+            <BtnDanger
+              onClick={() => {
+                if (!confirmDeleteQ) return;
+                deleteExamQuestion(confirmDeleteQ.id);
+                persistIds(ids.filter((id) => id !== confirmDeleteQ.id));
+                setConfirmDeleteQ(null);
+              }}
+            >
+              Supprimer définitivement
+            </BtnDanger>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-foreground">
+          Cette question propre à l'examen sera définitivement supprimée.
+        </p>
+      </Modal>
+
       <Modal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
@@ -311,6 +369,7 @@ function ExamEditorRoute() {
             <BtnGhost onClick={() => setDeleteOpen(false)}>Annuler</BtnGhost>
             <BtnDanger
               onClick={() => {
+                if (alsoDeleteOwn) deleteExamOnlyQuestionsOf(exam.id);
                 deleteExam(exam.id);
                 setDeleteOpen(false);
                 navigate({
@@ -327,6 +386,20 @@ function ExamEditorRoute() {
         <p className="text-sm text-muted-foreground">
           Cette action est définitive. L'examen « {exam.title} » sera supprimé.
         </p>
+        {examOnly.length > 0 && (
+          <label className="mt-4 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={alsoDeleteOwn}
+              onChange={(e) => setAlsoDeleteOwn(e.target.checked)}
+            />
+            <span>
+              Supprimer aussi définitivement les {examOnly.length} question
+              {examOnly.length > 1 ? "s" : ""} propre{examOnly.length > 1 ? "s" : ""} à cet examen.
+            </span>
+          </label>
+        )}
       </Modal>
     </div>
   );
