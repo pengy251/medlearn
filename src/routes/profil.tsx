@@ -127,11 +127,22 @@ function ProfilePage() {
             <span className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
               Année d'étude
             </span>
-            <select className={inputCls} value={year} onChange={(e) => setYear(e.target.value)}>
-              {[...new Set([year, ...YEARS])].map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
+            <Select value={year || undefined} onValueChange={setYear}>
+              <SelectTrigger aria-label="Année d'étude" className={`${inputCls} h-auto justify-between text-left`}>
+                <SelectValue placeholder="Choisir une année" />
+              </SelectTrigger>
+              <SelectContent className="max-h-72 w-[var(--radix-select-trigger-width)] border-glass-border bg-popover text-popover-foreground">
+                {[...new Set([year, ...YEARS])].filter(Boolean).map((y) => (
+                  <SelectItem
+                    key={y}
+                    value={y}
+                    className="cursor-pointer text-popover-foreground focus:bg-primary/15 focus:text-primary data-[state=checked]:bg-primary/20 data-[state=checked]:text-primary"
+                  >
+                    {y}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
 
           {saved && (
