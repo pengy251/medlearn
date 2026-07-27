@@ -3,9 +3,9 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PageHeader, MockNotice } from "@/components/admin/AdminUI";
 import { ContentCard, NotFoundPanel } from "@/components/admin/ContentCard";
 import { AddModuleButton } from "@/components/admin/AddForms";
-import { ItemActions } from "@/components/admin/ItemActions";
+import { ItemMenu } from "@/components/admin/ItemMenu";
 import { adminContent } from "@/lib/admin-content";
-import { useModules, useSemester } from "@/lib/admin-tree";
+import { listSubmodules, useModules, useSemester } from "@/lib/admin-tree";
 
 export const Route = createFileRoute("/admin/semestres/$semesterId/")({
   component: SemesterView,
@@ -52,11 +52,15 @@ function SemesterView() {
             status={m.source === "local" ? m.status : undefined}
             source={m.source}
             actions={
-              m.source === "local" ? (
-                <ItemActions onDelete={() => adminContent.modules.remove(m.id)} />
-              ) : (
-                <ItemActions previewTo={`/semestres/${sem.slug}/module/${m.slug}`} />
-              )
+              <div className="mt-3 flex justify-end">
+                <ItemMenu
+                  target={{ type: "module", id: m.id, title: m.title, source: m.source, path: sem.title }}
+                  removeLocal={() => adminContent.modules.remove(m.id)}
+                  previewTo={`/semestres/${sem.slug}/module/${m.slug}`}
+                >
+                  {[{ label: "sous-module(s)", count: listSubmodules(sem.id, m.id).length }]}
+                </ItemMenu>
+              </div>
             }
           />
         ))}

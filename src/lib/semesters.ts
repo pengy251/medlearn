@@ -1,3 +1,5 @@
+import { filterVisible } from "./admin-lifecycle";
+
 export type SemesterAccessState =
   | "visitor_locked"
   | "logged_in_locked"
@@ -36,7 +38,7 @@ export const MOCK_USER_SEMESTERS: Record<string, Partial<Semester>> = {
 };
 
 export function applyUserAccess(base: Semester[]): Semester[] {
-  return base.map((s) => {
+  return filterVisible("semester", base).map((s) => {
     const override = MOCK_USER_SEMESTERS[s.id];
     if (!override) return { ...s, accessState: "logged_in_locked" };
     return { ...s, ...override };

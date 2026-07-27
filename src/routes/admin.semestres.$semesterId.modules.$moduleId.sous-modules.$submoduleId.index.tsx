@@ -3,7 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PageHeader, MockNotice } from "@/components/admin/AdminUI";
 import { ContentCard, NotFoundPanel } from "@/components/admin/ContentCard";
 import { AddCourseButton } from "@/components/admin/AddForms";
-import { ItemActions } from "@/components/admin/ItemActions";
+import { ItemMenu } from "@/components/admin/ItemMenu";
 import { adminContent } from "@/lib/admin-content";
 import { useCourses, useModule, useSemester, useSubmodule } from "@/lib/admin-tree";
 
@@ -60,9 +60,13 @@ function SubmoduleView() {
             status={c.source === "local" ? c.status : undefined}
             source={c.source}
             actions={
-              c.source === "local" ? (
-                <ItemActions onDelete={() => adminContent.courses.remove(c.id)} />
-              ) : undefined
+              <div className="mt-3 flex justify-end">
+                <ItemMenu
+                  target={{ type: "course", id: c.id, title: c.title, source: c.source, path: `${mod.title} / ${sub.title}` }}
+                  removeLocal={() => adminContent.courses.remove(c.id)}
+                  previewTo={`/semestres/${sem.slug}/module/${mod.slug}/course/${c.slug}/resume`}
+                />
+              </div>
             }
           />
         ))}

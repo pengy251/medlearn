@@ -14,6 +14,7 @@ import {
   Layers,
   Library,
   GraduationCap,
+  Archive,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ const CONTENT: Item[] = [
   { to: "/admin/semestres", label: "Semestres", icon: Layers },
   { to: "/admin/ebooks", label: "E-books", icon: Library },
   { to: "/admin/formations", label: "Formations", icon: GraduationCap },
+  { to: "/admin/archives", label: "Archives", icon: Archive },
 ];
 const SYSTEM: Item[] = [
   { to: "/admin/medias", label: "Médias", icon: ImageIcon },

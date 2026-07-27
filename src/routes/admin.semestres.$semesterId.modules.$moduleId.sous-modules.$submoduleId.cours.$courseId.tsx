@@ -12,7 +12,7 @@ import {
 import { NotFoundPanel } from "@/components/admin/ContentCard";
 import { useCourse, useModule, useSemester, useSubmodule } from "@/lib/admin-tree";
 import { adminContent, useContentSubscribe } from "@/lib/admin-content";
-import { ItemActions } from "@/components/admin/ItemActions";
+import { ItemMenu } from "@/components/admin/ItemMenu";
 
 export const Route = createFileRoute(
   "/admin/semestres/$semesterId/modules/$moduleId/sous-modules/$submoduleId/cours/$courseId",
@@ -97,10 +97,13 @@ function CourseView() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {s.pdfName} · {s.printAllowed ? "Impression autorisée" : "Impression désactivée"}
                 </p>
-                <ItemActions
-                  previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/resume`}
-                  onDelete={() => adminContent.summaries.remove(s.id)}
-                />
+                <div className="mt-3 flex justify-end">
+                  <ItemMenu
+                    target={{ type: "summary", id: s.id, title: s.title, source: "local", path: course.title }}
+                    previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/resume`}
+                    removeLocal={() => adminContent.summaries.remove(s.id)}
+                  />
+                </div>
               </Card>
             ))
           )}
@@ -117,7 +120,15 @@ function CourseView() {
                   <li key={f.id} className="truncate">Q{f.order}. {f.question}</li>
                 ))}
               </ul>
-              <ItemActions previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/flashcards`} />
+              <div className="mt-3 flex justify-end">
+                <ItemMenu
+                  target={{ type: "flashcard", id: cid, title: `Flashcards — ${course.title}`, source: "local", path: course.title }}
+                  previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/flashcards`}
+                  removeLocal={() => flashcards.forEach((f) => adminContent.flashcards.remove(f.id))}
+                >
+                  {[{ label: "carte(s)", count: flashcards.length }]}
+                </ItemMenu>
+              </div>
             </Card>
           )}
         </Section>
@@ -133,10 +144,13 @@ function CourseView() {
                   <span className="text-xs text-muted-foreground">{v.duration}</span>
                 </div>
                 {v.chapter && <p className="mt-1 text-xs text-muted-foreground">Chapitre : {v.chapter}</p>}
-                <ItemActions
-                  previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/videos`}
-                  onDelete={() => adminContent.videos.remove(v.id)}
-                />
+                <div className="mt-3 flex justify-end">
+                  <ItemMenu
+                    target={{ type: "video", id: v.id, title: v.title, source: "local", path: course.title }}
+                    previewTo={`/semestres/${semesterId}/module/${moduleId}/course/${courseId}/videos`}
+                    removeLocal={() => adminContent.videos.remove(v.id)}
+                  />
+                </div>
               </Card>
             ))
           )}
@@ -203,13 +217,30 @@ function SessionCard({
                   {q.type === "single" ? "Réponse unique" : "Réponses multiples"} ·{" "}
                   {q.propositions.filter((p) => p.correct).length} correcte(s)
                 </p>
-                <ItemActions onDelete={() => adminContent.qcmQuestions.remove(q.id)} />
+                <div className="mt-2 flex justify-end">
+                  <ItemMenu
+                    target={{ type: "qcm_question", id: q.id, title: `${q.originalNumber} — ${q.text.slice(0, 40)}`, source: "local", path: label }}
+                    removeLocal={() => adminContent.qcmQuestions.remove(q.id)}
+                    warnings={["Cette question peut être utilisée dans un examen complet : elle en sera retirée."]}
+                  />
+                </div>
               </li>
             ))
           )}
         </ul>
       )}
-      <ItemActions previewTo={previewTo} onDelete={() => adminContent.qcmSessions.remove(sessionId)} />
+      <div className="mt-3 flex justify-end">
+        <ItemMenu
+          target={{ type: "qcm_session", id: sessionId, title: label, source: "local" }}
+          previewTo={previewTo}
+          removeLocal={() => {
+            questions.forEach((q) => adminContent.qcmQuestions.remove(q.id));
+            adminContent.qcmSessions.remove(sessionId);
+          }}
+        >
+          {[{ label: "question(s)", count: questions.length }]}
+        </ItemMenu>
+      </div>
     </Card>
   );
 }

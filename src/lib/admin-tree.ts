@@ -10,6 +10,7 @@ import {
   useContentSubscribe,
   type ContentStatus,
 } from "./admin-content";
+import { filterVisible } from "./admin-lifecycle";
 import { SEMESTERS } from "./semesters";
 import { MODULES_BY_SEMESTER } from "./modules";
 import { SUBMODULES_BY_MODULE, COURSES_BY_SUBMODULE } from "./courses";
@@ -112,7 +113,7 @@ export function listSemesters(): TreeSemester[] {
     status: s.status,
     source: "local",
   }));
-  return [...mock, ...local];
+  return filterVisible("semester", [...mock, ...local]);
 }
 
 export function listModules(semesterId: string): TreeModule[] {
@@ -140,7 +141,7 @@ export function listModules(semesterId: string): TreeModule[] {
       status: m.status,
       source: "local",
     }));
-  return [...mock, ...local];
+  return filterVisible("module", [...mock, ...local]);
 }
 
 export function listSubmodules(semesterId: string, moduleId: string): TreeSubmodule[] {
@@ -172,7 +173,7 @@ export function listSubmodules(semesterId: string, moduleId: string): TreeSubmod
       status: s.status,
       source: "local",
     }));
-  return [...mock, ...local];
+  return filterVisible("submodule", [...mock, ...local]);
 }
 
 export function listCourses(semesterId: string, moduleId: string, submoduleId: string): TreeCourse[] {
@@ -205,7 +206,7 @@ export function listCourses(semesterId: string, moduleId: string, submoduleId: s
       status: c.status,
       source: "local",
     }));
-  return [...mock, ...local];
+  return filterVisible("course", [...mock, ...local]);
 }
 
 /* ------------------------------- lookups -------------------------------- */

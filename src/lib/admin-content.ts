@@ -117,6 +117,20 @@ function write<T>(key: string, v: T[]) {
   window.dispatchEvent(new CustomEvent(EVENT));
 }
 
+/** Notify every subscribed view that stored content changed. */
+export function notifyContentChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(EVENT));
+}
+
+/** Development-only: wipe every locally created content item. */
+export function resetAllLocalContent() {
+  if (typeof window === "undefined") return;
+  for (const k of Object.values(KEYS)) window.localStorage.removeItem(k);
+  notifyContentChanged();
+}
+
+
 function id(prefix: string) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }

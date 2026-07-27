@@ -12,6 +12,7 @@ import {
   type AdminExamQuestion,
   type ContentStatus,
 } from "./admin-content";
+import { filterVisible } from "./admin-lifecycle";
 import { findModule, listSubmodules, listCourses, slugify } from "./admin-tree";
 import { getExamsForModule } from "./exams";
 import { getSessionsForCourse, getQuestionsForSession } from "./qcm";
@@ -110,7 +111,7 @@ export function listExams(semesterKey: string, moduleKey: string): TreeExam[] {
   const local = adminContent.exams
     .list(mod.id)
     .map((e) => fromLocal(e, mod.semesterId));
-  return [...mock, ...local];
+  return filterVisible("exam", [...mock, ...local]);
 }
 
 export function findExam(semesterKey: string, moduleKey: string, key: string): TreeExam | null {
@@ -187,6 +188,7 @@ export function listModuleQuestions(semesterKey: string, moduleKey: string): Poo
 
   const push = (q: PoolQuestion) => {
     if (seen.has(q.id)) return;
+    if (filterVisible("qcm_question", [{ id: q.id }]).length === 0) return;
     seen.add(q.id);
     out.push(q);
   };
