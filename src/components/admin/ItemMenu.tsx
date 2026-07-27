@@ -230,7 +230,7 @@ export function DeleteConfirmModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Supprimer définitivement ?"
+      title="Supprimer définitivement ?"
       footer={
         <>
           <BtnGhost onClick={onClose}>Annuler</BtnGhost>

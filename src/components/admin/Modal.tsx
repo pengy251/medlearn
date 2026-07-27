@@ -42,7 +42,7 @@ export function Modal({
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
         {footer && (
-          <DialogFooter className="shrink-0 gap-2 border-t border-glass-border px-5 py-4 sm:justify-end sm:space-x-0">
+          <DialogFooter className="shrink-0 flex-col gap-2 border-t border-glass-border px-5 py-4 sm:flex-row sm:justify-end sm:space-x-0 [&>button]:w-full [&>button]:justify-center sm:[&>button]:w-auto">
             {footer}
           </DialogFooter>
         )}
