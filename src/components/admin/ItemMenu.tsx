@@ -16,6 +16,16 @@ import {
 
 export type ChildCount = { label: string; count: number };
 
+/** Anchor the portalled menu to its button, flipping/clamping to stay on screen. */
+function computePos(btn: HTMLElement | null, menu: HTMLElement | null) {
+  const rect = btn?.getBoundingClientRect();
+  if (!rect) return null;
+  const h = menu?.offsetHeight ?? 96;
+  const below = rect.bottom + 4;
+  const top = below + h > window.innerHeight - 8 ? Math.max(8, rect.top - h - 4) : below;
+  return { top, left: Math.max(8, Math.min(rect.right - 208, window.innerWidth - 216)) };
+}
+
 /**
  * Three-dot actions menu shared by every admin content item.
  * Temporary local development persistence — replace with Supabase.
@@ -58,8 +68,8 @@ export function ItemMenu({
     };
     // Keep the portalled menu anchored instead of closing it on scroll/resize.
     const reposition = () => {
-      const rect = btnRef.current?.getBoundingClientRect();
-      if (rect) setPos({ top: rect.bottom + 4, left: Math.max(8, rect.right - 208) });
+      const next = computePos(btnRef.current, menuRef.current);
+      if (next) setPos(next);
     };
     document.addEventListener("mousedown", onDoc);
     window.addEventListener("scroll", reposition, true);
@@ -76,8 +86,8 @@ export function ItemMenu({
   const label = TYPE_LABELS[target.type];
 
   const toggle = () => {
-    const rect = btnRef.current?.getBoundingClientRect();
-    if (rect) setPos({ top: rect.bottom + 4, left: Math.max(8, rect.right - 208) });
+    const next = computePos(btnRef.current, null);
+    if (next) setPos(next);
     setOpen((v) => !v);
   };
 
