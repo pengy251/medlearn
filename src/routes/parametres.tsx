@@ -3,7 +3,6 @@ import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { signOutEverywhere } from "@/lib/session";
-import { useAuthUser } from "@/lib/auth-state";
 import { useSettings, type ThemeMode } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
@@ -107,7 +106,7 @@ function Choice({
 
 function SettingsPage() {
   const { settings, update } = useSettings();
-  const { signOut: _signOut } = useAuthUser();
+
   const navigate = useNavigate();
 
   return (
