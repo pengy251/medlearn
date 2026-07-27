@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ListChecks } from "lucide-react";
 
+import { NotFoundPanel, notFoundLinkCls } from "@/components/NotFoundPanel";
 import { getExamAttempt, type ExamAttemptState } from "@/lib/exams";
 import { useStudentExam, useStudentModule, useStudentSemester } from "@/lib/student-content";
 import { ReviewQuestion } from "@/components/exams/ExamReview";
