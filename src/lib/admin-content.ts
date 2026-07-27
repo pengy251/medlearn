@@ -9,18 +9,36 @@ export type AdminCourse = { id: string; slug?: string; createdAt?: string; semes
 export type AdminSummary = { id: string; courseId: string; title: string; pdfName: string; printAllowed: boolean; status: ContentStatus };
 export type AdminFlashcard = { id: string; courseId: string; question: string; answer: string; order: number };
 export type AdminVideo = { id: string; courseId: string; title: string; url: string; duration: string; order: number; chapter?: string; status: ContentStatus };
-export type AdminQcmSession = { id: string; courseId: string; type: "Normal" | "Rattrapage"; year: number; label: string };
+/** Stable relationship chain shared by QCM sessions and questions. */
+export type AdminQcmSession = {
+  id: string;
+  semesterId?: string;
+  moduleId?: string;
+  submoduleId?: string;
+  courseId: string;
+  type: "Normal" | "Rattrapage";
+  year: number;
+  label: string;
+  createdAt?: string;
+};
 export type AdminQcmQuestion = {
   id: string;
+  semesterId?: string;
+  moduleId?: string;
+  submoduleId?: string;
+  courseId?: string;
   sessionId: string;
   originalNumber: string;
   text: string;
   type: "single" | "multiple";
   propositions: { key: string; text: string; correct: boolean }[];
+  correctAnswers?: string[];
   proofSource?: string;
+  proofImage?: string;
   imageName?: string;
   order: number;
   status: ContentStatus;
+  createdAt?: string;
 };
 export type AdminExam = {
   id: string;
