@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronLeft,
@@ -16,6 +16,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import {
+  type QcmAnswerState,
   type QcmQuestion,
   type QcmSession,
   getAnswerState,
@@ -24,17 +25,45 @@ import {
   saveAnswerState,
 } from "@/lib/qcm";
 
+/** Pluggable persistence so course QCM and full exams keep separate progress. */
+export type QcmStorage = {
+  getAnswer: (questionId: string) => QcmAnswerState | null;
+  saveAnswer: (state: QcmAnswerState) => void;
+  resetAnswer: (questionId: string) => void;
+};
+
+const courseStorage: QcmStorage = {
+  getAnswer: getAnswerState,
+  saveAnswer: saveAnswerState,
+  resetAnswer: resetAnswerState,
+};
+
+export type QcmGroup = { id: string; label: string; questions: QcmQuestion[] };
+
 type Props = {
-  courseId: string;
-  sessions: QcmSession[];
+  courseId?: string;
+  sessions?: QcmSession[];
+  /** Optional explicit grouping (used by full exams). Falls back to `sessions`. */
+  groups?: QcmGroup[];
   allQuestions: QcmQuestion[];
   initialQuestionId: string;
   onQuestionChange: (id: string) => void;
+  storage?: QcmStorage;
+  /** Extra buttons rendered next to the "Questions" button (e.g. exam reset). */
+  extraActions?: ReactNode;
 };
 
 type Correction = "correct" | "wrong" | "missed" | "neutral";
 
-export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionChange }: Props) {
+export function QcmView({
+  sessions,
+  groups,
+  allQuestions,
+  initialQuestionId,
+  onQuestionChange,
+  storage = courseStorage,
+  extraActions,
+}: Props) {
   const [questionId, setQuestionId] = useState(initialQuestionId);
   const [panelOpen, setPanelOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -48,7 +77,20 @@ export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionC
     () => allQuestions.find((q) => q.id === questionId) ?? allQuestions[0],
     [allQuestions, questionId],
   );
-  const session = sessions.find((s) => s.id === question?.sessionId);
+  const sessionGroups: QcmGroup[] = useMemo(
+    () =>
+      groups ??
+      (sessions ?? []).map((s) => ({
+        id: s.id,
+        label: s.label,
+        questions: getQuestionsForSession(s.id),
+      })),
+    [groups, sessions],
+  );
+  const groupLabel = sessionGroups.find((g) =>
+    g.questions.some((q) => q.id === question?.id),
+  )?.label;
+
   const index = allQuestions.findIndex((q) => q.id === question?.id);
   const hasPrev = index > 0;
   const hasNext = index >= 0 && index < allQuestions.length - 1;
@@ -56,14 +98,14 @@ export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionC
   // Load saved answer when question changes
   useEffect(() => {
     if (!question) return;
-    const saved = getAnswerState(question.id);
+    const saved = storage.getAnswer(question.id);
     setSelected(saved?.selectedPropositionIds ?? []);
     setValidated(saved?.validated ?? false);
     setShowStats(false);
     setImageIndex(null);
     setProofOpen(false);
     onQuestionChange(question.id);
-  }, [question, onQuestionChange]);
+  }, [question, onQuestionChange, storage]);
 
   if (!question) return null;
 
@@ -75,11 +117,15 @@ export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionC
 
   const validate = () => {
     setValidated(true);
-    saveAnswerState({ questionId: question.id, selectedPropositionIds: selected, validated: true });
+    storage.saveAnswer({
+      questionId: question.id,
+      selectedPropositionIds: selected,
+      validated: true,
+    });
   };
 
   const doReset = () => {
-    resetAnswerState(question.id);
+    storage.resetAnswer(question.id);
     setSelected([]);
     setValidated(false);
     setShowStats(false);
@@ -110,12 +156,10 @@ export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionC
     return "wrong";
   })();
 
-  const sessionGroups = sessions.map((s) => ({ session: s, questions: getQuestionsForSession(s.id) }));
-
   return (
     <div className="relative">
       {/* Panel button */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
@@ -124,13 +168,23 @@ export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionC
           <List className="size-4" />
           Questions
         </button>
+        {extraActions}
       </div>
 
       {/* Question card */}
       <article className="mt-6 rounded-2xl border border-glass-border bg-card/60 p-6 backdrop-blur-sm sm:p-8">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="rounded-full bg-secondary/60 px-2.5 py-1 text-foreground">{session?.label ?? ""}</span>
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{question.originalNumber}</span>
+          {groupLabel && (
+            <span className="rounded-full bg-secondary/60 px-2.5 py-1 text-foreground">
+              {groupLabel}
+            </span>
+          )}
+          <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">
+            {question.originalNumber}
+          </span>
+          <span className="rounded-full border border-glass-border px-2.5 py-1">
+            Question {index + 1} sur {allQuestions.length}
+          </span>
           <span className="rounded-full border border-glass-border px-2.5 py-1">
             {question.type === "single" ? "Réponse unique" : "Une ou plusieurs réponses"}
           </span>
@@ -164,11 +218,15 @@ export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionC
                   className={cn(
                     "group flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-all",
                     !validated && isChecked && "border-primary/60 bg-primary/10",
-                    !validated && !isChecked && "border-glass-border bg-background/30 hover:border-primary/30",
+                    !validated &&
+                      !isChecked &&
+                      "border-glass-border bg-background/30 hover:border-primary/30",
                     c === "correct" && "border-emerald-500/60 bg-emerald-500/10",
                     c === "wrong" && "border-rose-500/60 bg-rose-500/10",
                     c === "missed" && "border-amber-500/60 bg-amber-500/10",
-                    c === "neutral" && validated && "border-glass-border bg-background/20 opacity-80",
+                    c === "neutral" &&
+                      validated &&
+                      "border-glass-border bg-background/20 opacity-80",
                   )}
                 >
                   <span
@@ -263,7 +321,9 @@ export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionC
         </div>
 
         {showStats && validated && !question.stats && (
-          <p className="mt-3 text-xs text-muted-foreground">Statistiques indisponibles pour le moment.</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Statistiques indisponibles pour le moment.
+          </p>
         )}
       </article>
 
@@ -330,7 +390,7 @@ function QuestionsPanel({
 }: {
   open: boolean;
   onClose: () => void;
-  groups: { session: QcmSession; questions: QcmQuestion[] }[];
+  groups: QcmGroup[];
   activeQuestionId: string;
   onSelect: (id: string) => void;
 }) {
@@ -363,7 +423,11 @@ function QuestionsPanel({
       >
         <div className="flex items-center justify-between border-b border-glass-border px-4 py-4">
           <p className="text-sm font-semibold text-foreground">Questions</p>
-          <button onClick={onClose} aria-label="Fermer" className="rounded-full p-1.5 text-muted-foreground hover:text-foreground">
+          <button
+            onClick={onClose}
+            aria-label="Fermer"
+            className="rounded-full p-1.5 text-muted-foreground hover:text-foreground"
+          >
             <X className="size-4" />
           </button>
         </div>
@@ -372,11 +436,11 @@ function QuestionsPanel({
             <p className="px-2 text-sm text-muted-foreground">Aucune session disponible.</p>
           )}
           <ul className="flex flex-col gap-4">
-            {groups.map(({ session, questions }) => {
+            {groups.map(({ id: groupId, label, questions }) => {
               const hasActive = questions.some((q) => q.id === activeQuestionId);
               const first = questions[0];
               return (
-                <li key={session.id}>
+                <li key={groupId}>
                   <button
                     type="button"
                     onClick={() => first && onSelect(first.id)}
@@ -385,7 +449,7 @@ function QuestionsPanel({
                       hasActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {session.label}
+                    {label}
                   </button>
                   <ul className="mt-1 flex flex-col gap-0.5">
                     {questions.map((q) => {
@@ -592,14 +656,20 @@ function ImageModal({
           {hasMultiple && (
             <>
               <button
-                onClick={(e) => { e.stopPropagation(); goPrev(); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goPrev();
+                }}
                 aria-label="Image précédente"
                 className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-primary/20 bg-[#0a1428]/80 p-2 text-foreground backdrop-blur transition-colors hover:border-primary/60 hover:text-primary"
               >
                 <ChevronLeft className="size-5" />
               </button>
               <button
-                onClick={(e) => { e.stopPropagation(); goNext(); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goNext();
+                }}
                 aria-label="Image suivante"
                 className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-primary/20 bg-[#0a1428]/80 p-2 text-foreground backdrop-blur transition-colors hover:border-primary/60 hover:text-primary"
               >
@@ -616,7 +686,15 @@ function ImageModal({
   );
 }
 
-function ProofWindow({ image, source, onClose }: { image: string | null; source: string | null; onClose: () => void }) {
+function ProofWindow({
+  image,
+  source,
+  onClose,
+}: {
+  image: string | null;
+  source: string | null;
+  onClose: () => void;
+}) {
   const [pos, setPos] = useState({ x: 80, y: 100 });
   const [size, setSize] = useState({ w: 480, h: 360 });
   const [zoom, setZoom] = useState(1);
@@ -662,22 +740,50 @@ function ProofWindow({ image, source, onClose }: { image: string | null; source:
       >
         <p className="truncate text-xs font-medium text-foreground">Preuve</p>
         <div className="flex items-center gap-1">
-          <button onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))} className="rounded-md p-1 text-muted-foreground hover:text-foreground" aria-label="Zoom arrière"><Minus className="size-3.5" /></button>
-          <span className="text-[11px] text-muted-foreground">{Math.round(zoom * 100)}%</span>
-          <button onClick={() => setZoom((z) => Math.min(3, z + 0.25))} className="rounded-md p-1 text-muted-foreground hover:text-foreground" aria-label="Zoom avant"><Plus className="size-3.5" /></button>
           <button
-            onClick={() => setSize({ w: Math.min(900, window.innerWidth - 40), h: Math.min(700, window.innerHeight - 40) })}
+            onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+            className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+            aria-label="Zoom arrière"
+          >
+            <Minus className="size-3.5" />
+          </button>
+          <span className="text-[11px] text-muted-foreground">{Math.round(zoom * 100)}%</span>
+          <button
+            onClick={() => setZoom((z) => Math.min(3, z + 0.25))}
+            className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+            aria-label="Zoom avant"
+          >
+            <Plus className="size-3.5" />
+          </button>
+          <button
+            onClick={() =>
+              setSize({
+                w: Math.min(900, window.innerWidth - 40),
+                h: Math.min(700, window.innerHeight - 40),
+              })
+            }
             className="rounded-md p-1 text-muted-foreground hover:text-foreground"
             aria-label="Agrandir"
           >
             <Maximize2 className="size-3.5" />
           </button>
-          <button onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:text-foreground" aria-label="Fermer"><X className="size-3.5" /></button>
+          <button
+            onClick={onClose}
+            className="rounded-md p-1 text-muted-foreground hover:text-foreground"
+            aria-label="Fermer"
+          >
+            <X className="size-3.5" />
+          </button>
         </div>
       </div>
       <div className="flex-1 overflow-auto bg-background/40 p-2">
         {image ? (
-          <img src={image} alt="Preuve" style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }} className="max-w-none" />
+          <img
+            src={image}
+            alt="Preuve"
+            style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
+            className="max-w-none"
+          />
         ) : (
           <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
             Preuve indisponible pour cette question.
@@ -685,13 +791,23 @@ function ProofWindow({ image, source, onClose }: { image: string | null; source:
         )}
       </div>
       {source && (
-        <div className="border-t border-glass-border px-3 py-1.5 text-[11px] text-muted-foreground">{source}</div>
+        <div className="border-t border-glass-border px-3 py-1.5 text-[11px] text-muted-foreground">
+          {source}
+        </div>
       )}
     </div>
   );
 }
 
-function ResetModal({ open, onClose, onConfirm }: { open: boolean; onClose: () => void; onConfirm: () => void }) {
+function ResetModal({
+  open,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -701,16 +817,31 @@ function ResetModal({ open, onClose, onConfirm }: { open: boolean; onClose: () =
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center px-4">
-      <div onClick={onClose} aria-hidden className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
-      <div role="dialog" aria-modal="true" className="relative w-full max-w-sm rounded-2xl border border-glass-border bg-card p-6 shadow-2xl">
-        <button onClick={onClose} aria-label="Fermer" className="absolute right-3 top-3 rounded-full p-1.5 text-muted-foreground hover:text-foreground">
+      <div
+        onClick={onClose}
+        aria-hidden
+        className="absolute inset-0 bg-background/70 backdrop-blur-sm"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="relative w-full max-w-sm rounded-2xl border border-glass-border bg-card p-6 shadow-2xl"
+      >
+        <button
+          onClick={onClose}
+          aria-label="Fermer"
+          className="absolute right-3 top-3 rounded-full p-1.5 text-muted-foreground hover:text-foreground"
+        >
           <X className="size-4" />
         </button>
         <p className="pr-6 text-sm text-foreground">Remettre cette question à zéro ?</p>
         <div className="mt-6 flex justify-center">
           <button
             type="button"
-            onClick={() => { onConfirm(); onClose(); }}
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
             aria-label="Confirmer la réinitialisation"
             className="inline-flex size-11 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-primary transition-colors hover:bg-primary/20"
           >

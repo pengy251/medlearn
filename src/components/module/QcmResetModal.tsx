@@ -5,9 +5,10 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  message?: string;
 };
 
-export function QcmResetModal({ open, onClose, onConfirm }: Props) {
+export function QcmResetModal({ open, onClose, onConfirm, message }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -41,8 +42,9 @@ export function QcmResetModal({ open, onClose, onConfirm }: Props) {
           <X className="size-4" />
         </button>
         <p className="pr-6 text-sm text-foreground">
-          Remettre tous les QCM de ce cours à zéro ?
+          {message ?? "Remettre tous les QCM de ce cours à zéro ?"}
         </p>
+
         <div className="mt-6 flex justify-center">
           <button
             type="button"
