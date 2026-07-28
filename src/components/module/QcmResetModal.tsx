@@ -9,7 +9,6 @@ type Props = {
 };
 
 export function QcmResetModal({ open, onClose, onConfirm, message }: Props) {
-
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

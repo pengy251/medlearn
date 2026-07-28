@@ -52,10 +52,7 @@ function ExamPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [examId, questions, nonce]);
 
-  const onQuestionChange = useCallback(
-    (id: string) => saveExamCursor(examId, id),
-    [examId],
-  );
+  const onQuestionChange = useCallback((id: string) => saveExamCursor(examId, id), [examId]);
 
   if (!exam) {
     return (
@@ -97,11 +94,27 @@ function ExamPage() {
       <div className="mx-auto w-full max-w-5xl">
         <nav aria-label="Fil d'Ariane" className="text-xs text-muted-foreground">
           <ol className="flex flex-wrap items-center gap-1.5">
-            <li><Link to="/dashboard" className="hover:text-primary">Dashboard</Link></li>
+            <li>
+              <Link to="/dashboard" className="hover:text-primary">
+                Dashboard
+              </Link>
+            </li>
             <li aria-hidden>›</li>
-            <li><Link to="/semestres" className="hover:text-primary">Semestres</Link></li>
+            <li>
+              <Link to="/semestres" className="hover:text-primary">
+                Semestres
+              </Link>
+            </li>
             <li aria-hidden>›</li>
-            <li><Link to="/semestres/$semesterId" params={{ semesterId }} className="hover:text-primary">{semesterName}</Link></li>
+            <li>
+              <Link
+                to="/semestres/$semesterId"
+                params={{ semesterId }}
+                className="hover:text-primary"
+              >
+                {semesterName}
+              </Link>
+            </li>
             <li aria-hidden>›</li>
             <li>
               <Link
