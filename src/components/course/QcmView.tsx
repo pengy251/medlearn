@@ -16,6 +16,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import {
+  type QcmAnswerState,
   type QcmQuestion,
   type QcmSession,
   getAnswerState,
@@ -24,17 +25,46 @@ import {
   saveAnswerState,
 } from "@/lib/qcm";
 
+/** Pluggable persistence so course QCM and full exams keep separate progress. */
+export type QcmStorage = {
+  getAnswer: (questionId: string) => QcmAnswerState | null;
+  saveAnswer: (state: QcmAnswerState) => void;
+  resetAnswer: (questionId: string) => void;
+};
+
+const courseStorage: QcmStorage = {
+  getAnswer: getAnswerState,
+  saveAnswer: saveAnswerState,
+  resetAnswer: resetAnswerState,
+};
+
+export type QcmGroup = { id: string; label: string; questions: QcmQuestion[] };
+
 type Props = {
-  courseId: string;
-  sessions: QcmSession[];
+  courseId?: string;
+  sessions?: QcmSession[];
+  /** Optional explicit grouping (used by full exams). Falls back to `sessions`. */
+  groups?: QcmGroup[];
   allQuestions: QcmQuestion[];
   initialQuestionId: string;
   onQuestionChange: (id: string) => void;
+  storage?: QcmStorage;
+  /** Extra buttons rendered next to the "Questions" button (e.g. exam reset). */
+  extraActions?: ReactNode;
 };
 
 type Correction = "correct" | "wrong" | "missed" | "neutral";
 
-export function QcmView({ sessions, allQuestions, initialQuestionId, onQuestionChange }: Props) {
+export function QcmView({
+  sessions,
+  groups,
+  allQuestions,
+  initialQuestionId,
+  onQuestionChange,
+  storage = courseStorage,
+  extraActions,
+}: Props) {
+
   const [questionId, setQuestionId] = useState(initialQuestionId);
   const [panelOpen, setPanelOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
