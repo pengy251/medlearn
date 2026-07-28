@@ -78,7 +78,18 @@ export function QcmView({
     () => allQuestions.find((q) => q.id === questionId) ?? allQuestions[0],
     [allQuestions, questionId],
   );
-  const session = sessions.find((s) => s.id === question?.sessionId);
+  const sessionGroups: QcmGroup[] = useMemo(
+    () =>
+      groups ??
+      (sessions ?? []).map((s) => ({
+        id: s.id,
+        label: s.label,
+        questions: getQuestionsForSession(s.id),
+      })),
+    [groups, sessions],
+  );
+  const groupLabel = sessionGroups.find((g) => g.questions.some((q) => q.id === question?.id))?.label;
+
   const index = allQuestions.findIndex((q) => q.id === question?.id);
   const hasPrev = index > 0;
   const hasNext = index >= 0 && index < allQuestions.length - 1;
