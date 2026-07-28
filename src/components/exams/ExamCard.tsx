@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Clock, FileText, GraduationCap } from "lucide-react";
+import { FileText, GraduationCap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { Exam } from "@/lib/exams";
@@ -14,11 +14,6 @@ export function ExamCard({
   className?: string;
 }) {
   const typeLabel = exam.sessionType === "normale" ? "Session normale" : "Session de rattrapage";
-  const durationLabel =
-    exam.durationMinutes >= 60
-      ? `${Math.floor(exam.durationMinutes / 60)} h${exam.durationMinutes % 60 ? ` ${exam.durationMinutes % 60}` : ""}`
-      : `${exam.durationMinutes} min`;
-
   return (
     <Link
       to="/semestres/$semesterId/module/$moduleId/examens/$examId"
@@ -59,14 +54,10 @@ export function ExamCard({
             <FileText className="size-3.5" aria-hidden />
             {exam.questionsCount} questions
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="size-3.5" aria-hidden />
-            {durationLabel}
-          </span>
         </div>
 
         <div className="mt-auto flex items-center justify-between pt-1">
-          <span className="text-xs text-muted-foreground">Simulation d'examen</span>
+          <span className="text-xs text-muted-foreground">Entraînement question par question</span>
           <span className="text-xs font-medium text-primary transition-transform duration-300 group-hover:translate-x-0.5">
             Commencer →
           </span>

@@ -148,6 +148,7 @@ function ExamPage() {
 
       <QcmResetModal
         open={resetOpen}
+        message="Recommencer cet examen ? Toutes vos réponses enregistrées seront effacées."
         onClose={() => setResetOpen(false)}
         onConfirm={() => {
           resetExamProgress(examId);
