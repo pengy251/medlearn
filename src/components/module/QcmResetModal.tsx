@@ -43,8 +43,9 @@ export function QcmResetModal({ open, onClose, onConfirm, message }: Props) {
           <X className="size-4" />
         </button>
         <p className="pr-6 text-sm text-foreground">
-          Remettre tous les QCM de ce cours à zéro ?
+          {message ?? "Remettre tous les QCM de ce cours à zéro ?"}
         </p>
+
         <div className="mt-6 flex justify-center">
           <button
             type="button"
