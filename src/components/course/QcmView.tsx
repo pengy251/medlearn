@@ -97,14 +97,14 @@ export function QcmView({
   // Load saved answer when question changes
   useEffect(() => {
     if (!question) return;
-    const saved = getAnswerState(question.id);
+    const saved = storage.getAnswer(question.id);
     setSelected(saved?.selectedPropositionIds ?? []);
     setValidated(saved?.validated ?? false);
     setShowStats(false);
     setImageIndex(null);
     setProofOpen(false);
     onQuestionChange(question.id);
-  }, [question, onQuestionChange]);
+  }, [question, onQuestionChange, storage]);
 
   if (!question) return null;
 
@@ -116,11 +116,11 @@ export function QcmView({
 
   const validate = () => {
     setValidated(true);
-    saveAnswerState({ questionId: question.id, selectedPropositionIds: selected, validated: true });
+    storage.saveAnswer({ questionId: question.id, selectedPropositionIds: selected, validated: true });
   };
 
   const doReset = () => {
-    resetAnswerState(question.id);
+    storage.resetAnswer(question.id);
     setSelected([]);
     setValidated(false);
     setShowStats(false);
@@ -151,8 +151,6 @@ export function QcmView({
     return "wrong";
   })();
 
-  const sessionGroups = sessions.map((s) => ({ session: s, questions: getQuestionsForSession(s.id) }));
-
   return (
     <div className="relative">
       {/* Panel button */}
@@ -170,7 +168,7 @@ export function QcmView({
       {/* Question card */}
       <article className="mt-6 rounded-2xl border border-glass-border bg-card/60 p-6 backdrop-blur-sm sm:p-8">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="rounded-full bg-secondary/60 px-2.5 py-1 text-foreground">{session?.label ?? ""}</span>
+          <span className="rounded-full bg-secondary/60 px-2.5 py-1 text-foreground">{groupLabel ?? ""}</span>
           <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{question.originalNumber}</span>
           <span className="rounded-full border border-glass-border px-2.5 py-1">
             {question.type === "single" ? "Réponse unique" : "Une ou plusieurs réponses"}
@@ -371,7 +369,7 @@ function QuestionsPanel({
 }: {
   open: boolean;
   onClose: () => void;
-  groups: { session: QcmSession; questions: QcmQuestion[] }[];
+  groups: QcmGroup[];
   activeQuestionId: string;
   onSelect: (id: string) => void;
 }) {
@@ -413,11 +411,11 @@ function QuestionsPanel({
             <p className="px-2 text-sm text-muted-foreground">Aucune session disponible.</p>
           )}
           <ul className="flex flex-col gap-4">
-            {groups.map(({ session, questions }) => {
+            {groups.map(({ id: groupId, label, questions }) => {
               const hasActive = questions.some((q) => q.id === activeQuestionId);
               const first = questions[0];
               return (
-                <li key={session.id}>
+                <li key={groupId}>
                   <button
                     type="button"
                     onClick={() => first && onSelect(first.id)}
@@ -426,7 +424,7 @@ function QuestionsPanel({
                       hasActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {session.label}
+                    {label}
                   </button>
                   <ul className="mt-1 flex flex-col gap-0.5">
                     {questions.map((q) => {
