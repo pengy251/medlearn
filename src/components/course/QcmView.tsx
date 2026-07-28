@@ -154,7 +154,7 @@ export function QcmView({
   return (
     <div className="relative">
       {/* Panel button */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={() => setPanelOpen(true)}
@@ -163,17 +163,24 @@ export function QcmView({
           <List className="size-4" />
           Questions
         </button>
+        {extraActions}
       </div>
 
       {/* Question card */}
       <article className="mt-6 rounded-2xl border border-glass-border bg-card/60 p-6 backdrop-blur-sm sm:p-8">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="rounded-full bg-secondary/60 px-2.5 py-1 text-foreground">{groupLabel ?? ""}</span>
+          {groupLabel && (
+            <span className="rounded-full bg-secondary/60 px-2.5 py-1 text-foreground">{groupLabel}</span>
+          )}
           <span className="rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">{question.originalNumber}</span>
+          <span className="rounded-full border border-glass-border px-2.5 py-1">
+            Question {index + 1} sur {allQuestions.length}
+          </span>
           <span className="rounded-full border border-glass-border px-2.5 py-1">
             {question.type === "single" ? "Réponse unique" : "Une ou plusieurs réponses"}
           </span>
         </div>
+
 
         <p className="mt-5 text-base leading-relaxed text-foreground sm:text-lg">{question.text}</p>
 
