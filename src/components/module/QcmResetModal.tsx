@@ -5,9 +5,11 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onConfirm: () => void;
+  message?: string;
 };
 
-export function QcmResetModal({ open, onClose, onConfirm }: Props) {
+export function QcmResetModal({ open, onClose, onConfirm, message }: Props) {
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
